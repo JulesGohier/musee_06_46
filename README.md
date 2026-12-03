@@ -1,3 +1,18 @@
+
+
+
+git clone --depth 1 --branch v0.40.3 https://github.com/nvm-sh/nvm.git "$HOME/.nvm"
+source "$HOME/.nvm/nvm.sh"
+----------
+
+nvm install 24
+node -v
+npm -v  
+-----------------
+cd ~/musee_06_46
+git pull --ff-only origin main
+npm ci
+npm run dev
 # Nuxt Minimal Starter
 
 Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
