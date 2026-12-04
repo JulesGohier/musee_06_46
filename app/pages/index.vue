@@ -53,7 +53,7 @@ async function enterNextPage() {
   if (transitioning.value) return
   transitioning.value = true
   await sleep(1800)
-  await navigateTo('/p1')////////////////////////////////
+  await navigateTo('/experience')////////////////////////////////
 }
 
 async function run() {
