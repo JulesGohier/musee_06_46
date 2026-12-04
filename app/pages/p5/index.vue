@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { salonNavigation } from '~/utils/salons'
+import { spotInFrontOf, walkAroundPlinths, type PlinthSize } from '~/utils/pio'
+
+const roomLinks = salonNavigation('p5')
+
 useHead({
   title: 'Salon 2038–2047 · L’horizon interstellaire',
   link: [
@@ -131,7 +136,9 @@ const seen = ref<number[]>([])
 const facing = ref(1)
 const walking = ref(false)
 
-const scale = computed(() => 1 + 0.062 * Math.max(0, ...seen.value.map(year => exhibits.findIndex(item => item.year === year) + 1)))
+// Pio garde la même taille pendant toute la visite.
+const scale = 1
+const PLINTH: PlinthSize = { rx: 41, ry: 13 }
 const allExplored = computed(() => seen.value.length === exhibits.length)
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
@@ -199,15 +206,18 @@ function tick(now: number) {
   walking.value = length > 0 && !notice.value
   if (walking.value) {
     const stride = target ? Math.min(step, length) : step
-    position.value = floorPoint({ x: position.value.x + stride * dx / length, y: position.value.y + stride * dy / length })
+    const before = position.value
+    position.value = walkAroundPlinths(before, stride * dx / length, stride * dy / length, exhibits, PLINTH, floorPoint)
     if (Math.abs(dx) > 0.1) facing.value = Math.sign(dx)
+    if (stride > 0.01 && distance(before, position.value) < 0.01) walking.value = false
   }
-  if (target && length <= step) destination.value = undefined
+  // Arrivé, ou bloqué contre un socle : Pio s'arrête là.
+  if (target && (length <= step || !walking.value)) destination.value = undefined
   frame = requestAnimationFrame(tick)
 }
 
 function movePioToExhibit(exhibit: Exhibit) {
-  const approach = floorPoint({ x: exhibit.x, y: exhibit.y + 30 })
+  const approach = spotInFrontOf(exhibit, exhibits, PLINTH, floorPoint)
   if (Math.abs(approach.x - position.value.x) > 1) {
     facing.value = Math.sign(approach.x - position.value.x)
   }
@@ -321,10 +331,11 @@ onBeforeUnmount(() => {
             {{ seen.length }} / {{ exhibits.length }} événements explorés
             <span v-if="allExplored" class="star-badge">★</span>
           </p>
-          <nav class="room-links" aria-label="Navigation des salles">
-            <NuxtLink to="/" :prefetch="false">Accueil</NuxtLink>
-            <NuxtLink to="/p4" :prefetch="false">← Salle P4</NuxtLink>
-            <NuxtLink to="/p1" :prefetch="false">Salle P1 ↺</NuxtLink>
+          <nav class="room-links" aria-label="Navigation des salons">
+            <NuxtLink v-if="roomLinks.previous" :to="roomLinks.previous.path" :prefetch="false">← Salon précédent</NuxtLink>
+            <span v-else class="nav-placeholder" aria-hidden="true"></span>
+            <NuxtLink to="/experience" :prefetch="false">Retour aux portes</NuxtLink>
+            <NuxtLink v-if="roomLinks.next" :to="roomLinks.next.path" :prefetch="false">Salon suivant →</NuxtLink>
           </nav>
         </div>
       </header>

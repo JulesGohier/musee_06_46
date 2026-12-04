@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { salonNavigation, salons } from '~/utils/salons'
 import { p2Exhibits as exhibits, exhibitArt, type VisitState } from '~/utils/visit'
+import { walkAroundPlinths, type PlinthSize } from '~/utils/pio'
 
 const props = defineProps<{ tour?: VisitState }>()
 const emit = defineEmits<{ inspect: [index: number], select: [index: number], discovered: [index: number] }>()
@@ -36,7 +37,9 @@ const creatureFound = ref(false)
 const animations = ref(true)
 const facing = ref(1)
 const walking = ref(false)
-const scale = computed(() => 1 + .085 * Math.max(0, ...seen.value.map(year => exhibits.findIndex(item => item.year === year) + 1)))
+// Pio garde la même taille pendant toute la visite.
+const scale = 1
+const PLINTH: PlinthSize = { rx: 49, ry: 15 }
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
 function nearest(point: Point) {
@@ -66,7 +69,7 @@ const held = new Set<string>()
 let frame = 0
 let previous = 0
 let running = false
-let trip: { from: Point, started: number, duration: number, onArrival?: () => void } | undefined
+let trip: { speed: number, onArrival?: () => void } | undefined
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 function floorPoint({ x, y }: Point): Point {
@@ -102,7 +105,8 @@ function travel(point: Point, maxDuration: number, onArrival?: () => void) {
     return
   }
   destination.value = target
-  trip = { from: position.value, started: performance.now(), duration: Math.min(maxDuration, distance(position.value, target) / .64), onArrival }
+  // Même durée qu'avant : au plus maxDuration, sinon 0,64 px/ms.
+  trip = { speed: Math.max(.64, distance(position.value, target) / maxDuration), onArrival }
   startFrame()
 }
 
@@ -124,16 +128,22 @@ function select(item: Exhibit, onArrival?: () => void) {
 
 function tick(now: number) {
   frame = 0
-  const elapsed = Math.min(now - previous, 40)
+  const elapsed = clamp(now - previous, 0, 40)
   previous = now
   const target = destination.value
   if (target && trip) {
-    const progress = trip.duration ? clamp((now - trip.started) / trip.duration, 0, 1) : 1
-    place({
-      x: trip.from.x + (target.x - trip.from.x) * progress,
-      y: trip.from.y + (target.y - trip.from.y) * progress,
-    })
-    if (progress === 1) {
+    const before = position.value
+    const left = distance(before, target)
+    const stride = Math.min(elapsed * trip.speed, left)
+    if (left > .001) {
+      place(walkAroundPlinths(before, (target.x - before.x) * stride / left, (target.y - before.y) * stride / left, exhibits, PLINTH, floorPoint))
+    }
+    // Arrivé, ou bloqué contre un socle : Pio s'arrête là.
+    const arrived = distance(position.value, target) < .5
+    const blocked = stride > .01 && distance(before, position.value) < .01
+    if (arrived || blocked) {
+      // Bloqué en chemin vers une œuvre : Pio la rejoint directement, comme en P3.
+      if (blocked && selected.value) place(target)
       const onArrival = trip.onArrival
       destination.value = undefined
       trip = undefined
@@ -150,7 +160,7 @@ function tick(now: number) {
     const length = Math.hypot(dx, dy)
     if (length) {
       const step = elapsed * (running ? .62 : .33) / length
-      place(floorPoint({ x: position.value.x + dx * step, y: position.value.y + dy * step }))
+      place(walkAroundPlinths(position.value, dx * step, dy * step, exhibits, PLINTH, floorPoint))
     } else {
       walking.value = false
     }

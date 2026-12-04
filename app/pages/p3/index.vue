@@ -1,6 +1,11 @@
 <script setup lang="ts">
+import { salonNavigation } from '~/utils/salons'
+import { spotInFrontOf, walkAroundPlinths, type PlinthSize } from '~/utils/pio'
+
+const roomLinks = salonNavigation('p3')
+
 useHead({
-  title: 'Salon 2022–2030 · le parck',
+  title: 'Salon 2022–2030 · Aux portes du futur',
   link: [
     { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
     { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
@@ -119,7 +124,8 @@ const rearExhibits = computed(() => exhibits.filter(item => position.value.y < i
 const frontExhibits = computed(() => exhibits.filter(item => position.value.y >= item.y))
 
 
-const scale = computed(() => 1.5 + 0.085 * Math.max(0, ...seen.value.map(year => exhibits.findIndex(item => item.year === year) + 1)))
+// Pio garde la même taille (et la même ombre) pendant toute la visite.
+const scale = 1.5
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
 const currentNoticeIndex = computed(() => {
@@ -149,51 +155,9 @@ const directions: Record<string, Point> = {
 
 const held = new Set<string>()
 
-const PIO_RADIUS = 12
+// Taille des socles pour les collisions (voir utils/pio.ts).
+const PLINTH: PlinthSize = { rx: 49, ry: 15 }
 
-// Dimensions de collision des socles
-const PLINTH_RADIUS_X = 49
-const PLINTH_RADIUS_Y = 15
-
-// Distance minimale entre Pio et les socles
-const COLLISION_PADDING = 5
-
-function collidesWithExhibit(point: Point): boolean {
-  return exhibits.some((exhibit) => {
-    const dx = point.x - exhibit.x
-    const dy = point.y - exhibit.y
-
-    const rx = PLINTH_RADIUS_X + PIO_RADIUS + COLLISION_PADDING
-    const ry = PLINTH_RADIUS_Y + PIO_RADIUS + COLLISION_PADDING
-
-    return (
-      (dx * dx) / (rx * rx) +
-      (dy * dy) / (ry * ry) < 1
-    )
-  })
-}
-
-function moveWithCollision(dx: number, dy: number) {
-  // On teste séparément les deux axes pour
-  // permettre à Pio de glisser le long des socles.
-  const nextX = floorPoint({
-    x: position.value.x + dx,
-    y: position.value.y,
-  })
-
-  if (!collidesWithExhibit(nextX)) {
-    position.value = nextX
-  }
-
-  const nextY = floorPoint({
-    x: position.value.x,
-    y: position.value.y + dy,
-  })
-
-  if (!collidesWithExhibit(nextY)) {
-    position.value = nextY
-  }
-}
 let frame = 0
 let previous = 0
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
@@ -237,62 +201,25 @@ function tick(now: number) {
   walking.value = length > 0 && !notice.value
 
   if (walking.value) {
-    const stride = target
-      ? Math.min(step, length)
-      : step
-
-    const moveX = stride * dx / length
-    const moveY = stride * dy / length
-
-    const oldPosition = { ...position.value }
-
-    moveWithCollision(moveX, moveY)
-
-    // Si Pio est bloqué contre un socle,
-    // on annule sa destination pour éviter
-    // qu'il essaie continuellement de le traverser.
-    if (
-      target &&
-      Math.hypot(
-        position.value.x - oldPosition.x,
-        position.value.y - oldPosition.y
-      ) < 0.01
-    ) {
-      destination.value = undefined
-    }
-
-    if (Math.abs(dx) > 0.1) {
-      facing.value = Math.sign(dx)
-    }
+    const stride = target ? Math.min(step, length) : step
+    const before = position.value
+    position.value = walkAroundPlinths(before, stride * dx / length, stride * dy / length, exhibits, PLINTH, floorPoint)
+    if (Math.abs(dx) > 0.1) facing.value = Math.sign(dx)
+    if (stride > 0.01 && distance(before, position.value) < 0.01) walking.value = false
   }
 
-  if (target && length <= step) {
-    destination.value = undefined
-  }
+  // Arrivé, ou bloqué contre un socle : Pio s'arrête là.
+  if (target && (length <= step || !walking.value)) destination.value = undefined
 
   frame = requestAnimationFrame(tick)
 }
 
 function movePioToExhibit(exhibit: Exhibit) {
-  // Pio se positionne devant le socle,
-  // sans entrer dans sa zone de collision.
-  const candidates: Point[] = [
-    { x: exhibit.x, y: exhibit.y + 38 },
-    { x: exhibit.x - 65, y: exhibit.y },
-    { x: exhibit.x + 65, y: exhibit.y },
-  ]
-
-  const approach = candidates
-    .map(floorPoint)
-    .find(point => !collidesWithExhibit(point))
-
-  if (approach) {
-    const direction = approach.x - position.value.x
-    if (Math.abs(direction) > 1) {
-        facing.value = Math.sign(direction)
-    }
-    position.value = approach
-  }
+  // Pio se positionne devant le socle, sans entrer dans sa zone de collision.
+  const approach = spotInFrontOf(exhibit, exhibits, PLINTH, floorPoint)
+  const direction = approach.x - position.value.x
+  if (Math.abs(direction) > 1) facing.value = Math.sign(direction)
+  position.value = approach
 }
 
 function openExhibit(exhibit: Exhibit) {
@@ -380,13 +307,14 @@ onBeforeUnmount(() => {
   <main class="stage">
     <article class="salon">
       <header>
-        <h1><span>Salon 2022–2030</span><span class="separator"> · </span></h1>
+        <h1><span>Salon 2022–2030</span><span class="separator"> · </span>Aux portes du futur</h1>
         <div class="header-meta">
-          <p>{{ seen.length }} / 7 prédictions explorées</p>
-          <nav class="room-links" aria-label="Navigation des salles">
-            <NuxtLink to="/p2" :prefetch="false">← P2</NuxtLink>
-            <NuxtLink to="/" :prefetch="false">Accueil</NuxtLink>
-            <NuxtLink to="/p4" :prefetch="false">P4 →</NuxtLink>
+          <p>{{ seen.length }} / {{ exhibits.length }} événements explorés</p>
+          <nav class="room-links" aria-label="Navigation des salons">
+            <NuxtLink v-if="roomLinks.previous" :to="roomLinks.previous.path" :prefetch="false">← Salon précédent</NuxtLink>
+            <span v-else class="nav-placeholder" aria-hidden="true"></span>
+            <NuxtLink to="/experience" :prefetch="false">Retour aux portes</NuxtLink>
+            <NuxtLink v-if="roomLinks.next" :to="roomLinks.next.path" :prefetch="false">Salon suivant →</NuxtLink>
           </nav>
         </div>
       </header>
@@ -400,33 +328,33 @@ onBeforeUnmount(() => {
           @click="moveTo"
         >
           <defs>
-            <linearGradient id="p4-wall" x2="0" y2="1">
+            <linearGradient id="p3-wall" x2="0" y2="1">
               <stop stop-color="#13385c" />
               <stop offset="1" stop-color="#091d38" />
             </linearGradient>
-            <linearGradient id="p4-floor" x2=".2" y2="1">
+            <linearGradient id="p3-floor" x2=".2" y2="1">
               <stop stop-color="#133754" />
               <stop offset="1" stop-color="#07152b" />
             </linearGradient>
-            <linearGradient id="p4-space" x2="0" y2="1">
+            <linearGradient id="p3-space" x2="0" y2="1">
               <stop stop-color="#030917" />
               <stop offset=".68" stop-color="#0d2342" />
               <stop offset="1" stop-color="#3c1812" />
             </linearGradient>
-            <radialGradient id="p4-mars-glow" cx=".4" cy=".35" r=".7">
+            <radialGradient id="p3-mars-glow" cx=".4" cy=".35" r=".7">
               <stop stop-color="#ff9955" />
               <stop offset=".65" stop-color="#b93e18" />
               <stop offset="1" stop-color="#4e1608" />
             </radialGradient>
-            <linearGradient id="p4-fusion" x2="1" y2="0">
+            <linearGradient id="p3-fusion" x2="1" y2="0">
               <stop stop-color="#8b5cf6" />
               <stop offset=".5" stop-color="#ec4899" />
               <stop offset="1" stop-color="#38bdf8" />
             </linearGradient>
-            <pattern id="p4-tiles" width="68" height="51" patternUnits="userSpaceOnUse">
+            <pattern id="p3-tiles" width="68" height="51" patternUnits="userSpaceOnUse">
               <path d="M68 0H0V51" fill="none" stroke="#5bbbdf" stroke-opacity=".22" />
             </pattern>
-            <g id="p4-plinth">
+            <g id="p3-plinth">
               <path d="M-50 -14 -37 -30H51L40 -14V4L-50 13Z" fill="#102b46" stroke="#3b7796" />
               <path d="M-50 -14 -37 -30H51L40 -14Z" fill="#1e4863" stroke="#78cce6" />
               <path d="M40 -14 51 -30V-11L40 4Z" fill="#0b1c34" />
@@ -435,13 +363,13 @@ onBeforeUnmount(() => {
           </defs>
 
           <!-- Sol du bureau futuriste -->
-          <path d="M78 454 213 195H893L758 454Z" fill="url(#p4-floor)" stroke="#3989af" />
+          <path d="M78 454 213 195H893L758 454Z" fill="url(#p3-floor)" stroke="#3989af" />
           <path d="M78 454H758L893 195V211L760 466H78Z" fill="#071125" stroke="#2d789b" />
           <path d="M78 454H758L893 195" fill="none" stroke="#68e0ff" stroke-width="2" class="cyan-glow" />
-          <rect width="680" height="259" transform="matrix(1 0 -.5212 1 213 195)" fill="url(#p4-tiles)" />
+          <rect width="680" height="259" transform="matrix(1 0 -.5212 1 213 195)" fill="url(#p3-tiles)" />
 
           <!-- Murs & Baie vitrée spatiale du Bureau du Futur -->
-          <path d="M213 195V45H893V195Z" fill="url(#p4-wall)" stroke="#4aa5ce" />
+          <path d="M213 195V45H893V195Z" fill="url(#p3-wall)" stroke="#4aa5ce" />
           <path d="M78 454V304L213 45V195Z" fill="#0b2643" stroke="#4aa5ce" />
 
           <!-- Baie vitrée panoramique sur la ville -->
@@ -449,11 +377,11 @@ onBeforeUnmount(() => {
             <rect x="234" y="62" width="638" height="114" rx="4"
                 fill="#172554" stroke="#55c7eb" stroke-width="1.5"/>
 
-            <clipPath id="p4-window-clip">
+            <clipPath id="p3-window-clip">
                 <rect x="234" y="62" width="638" height="114" rx="4"/>
             </clipPath>
 
-                <g clip-path="url(#p4-window-clip)">
+                <g clip-path="url(#p3-window-clip)">
 
                     <!-- Ciel parisien au coucher du soleil -->
                     <rect x="234" y="62" width="638" height="114" fill="#172554"/>
@@ -603,7 +531,7 @@ onBeforeUnmount(() => {
         <ellipse cy="3" rx="59" ry="15" fill="#020b1d" opacity=".7"/>
 
         <!-- Socle -->
-        <use href="#p4-plinth"/>
+        <use href="#p3-plinth"/>
         <path class="pedestal-light" d="M-46 -14H37"
             stroke="#4292ae" stroke-width="2"/>
 
@@ -867,7 +795,7 @@ onBeforeUnmount(() => {
       class="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="p4-notice-title"
+      aria-labelledby="p3-notice-title"
       @click.self="closeNotice"
     >
       <div class="modal-shell" :class="{ 'modal-danger': notice.id === 'y2k38' }">
@@ -882,7 +810,7 @@ onBeforeUnmount(() => {
             </button>
           </div>
 
-          <h2 id="p4-notice-title" class="modal-title">{{ notice.title }}</h2>
+          <h2 id="p3-notice-title" class="modal-title">{{ notice.title }}</h2>
 
           <div class="modal-metric-banner">
             <span class="metric-dot"></span>
