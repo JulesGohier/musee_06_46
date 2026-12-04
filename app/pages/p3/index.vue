@@ -301,8 +301,24 @@ onBeforeUnmount(() => {
                 <g clip-path="url(#p3-window-clip)">
 
                     <!-- Ciel parisien au coucher du soleil -->
-                    <rect x="234" y="62" width="638" height="114" fill="#172554"/>
-                    <rect x="234" y="115" width="638" height="61" fill="#7c2d50" opacity=".45"/>
+                    <defs>
+                      <linearGradient id="p3-city-sky" x2="0" y2="1">
+                        <stop stop-color="#172554" /><stop offset=".55" stop-color="#4c1d5e" /><stop offset=".85" stop-color="#9f3a5c" /><stop offset="1" stop-color="#e0794a" />
+                      </linearGradient>
+                      <linearGradient id="p3-city-haze" x2="0" y2="1">
+                        <stop stop-color="#f9a8d4" stop-opacity="0" /><stop offset="1" stop-color="#f9a8d4" stop-opacity=".28" />
+                      </linearGradient>
+                      <linearGradient id="p3-city-mist" x2="0" y2="1">
+                        <stop stop-color="#fb923c" stop-opacity="0" /><stop offset="1" stop-color="#fb923c" stop-opacity=".18" />
+                      </linearGradient>
+                      <linearGradient id="p3-city-mid" x2="0" y2="1">
+                        <stop stop-color="#2c4777" /><stop offset="1" stop-color="#1b2c50" />
+                      </linearGradient>
+                      <linearGradient id="p3-city-front" x2="0" y2="1">
+                        <stop stop-color="#1a4373" /><stop offset="1" stop-color="#091a33" />
+                      </linearGradient>
+                    </defs>
+                    <rect x="234" y="62" width="638" height="114" fill="url(#p3-city-sky)"/>
 
                     <!-- Soleil radiant -->
                     <circle cx="650" cy="105" r="48" fill="#fb923c" opacity=".15"/>
@@ -324,15 +340,42 @@ onBeforeUnmount(() => {
                     <path d="M730 82Q750 69 768 84Q785 74 802 88H730Z"/>
                     </g>
 
-                    <!-- Skyline arrière -->
-                    <g fill="#102746" stroke="#38bdf8" stroke-opacity=".4">
-                    <path d="M234 176V125L255 114L276 125V176Z"/>
-                    <path d="M280 176V99H310V176Z"/>
-                    <path d="M315 176V119L334 108L353 119V176Z"/>
-                    <path d="M720 176V116H750V176Z"/>
-                    <path d="M755 176V94L780 81L805 94V176Z"/>
-                    <path d="M810 176V120H840V176Z"/>
-                    <path d="M845 176V105L862 95V176Z"/>
+                    <!-- Ville lointaine, pâle dans la brume -->
+                    <path d="M234 176V142H253V144H264V149H287V141H297V145H321V136H332V136V137H353V141H365V128H380V128V141H405V141V149H418V149V148H440V129H458V141H478V141H488V141V141H498V145H518V131H530V141H543V146H567V146V147H585V131H600V130H614V131H636V141H647V148H661V145H682V136H702V131H728V141H750V145H766V135H791V149H805V137H827V137V150H845V133H863V130H872V176Z" fill="#5e3f7e" opacity=".5" />
+                    <rect x="234" y="118" width="638" height="58" fill="url(#p3-city-haze)" />
+
+                    <!-- Skyline arrière, en volume (faces au soleil et à l'ombre) -->
+                    <g stroke-opacity=".5">
+                      <path d="M234 176V125L255 114V176Z" fill="#1a2d52" />
+                      <path d="M255 176V114L276 125V176Z" fill="#2f4a7a" />
+                      <path d="M234 176V125L255 114L276 125V176" fill="none" stroke="#38bdf8" stroke-width="0.6" />
+                      <path d="M255 114L276 125" stroke="#fbbf24" stroke-width="1.2" stroke-opacity=".6" />
+                      <polygon points="310,99 314,101.8 314,176 310,176" fill="#5a3b62" />
+                      <path d="M280 176V99H310V176Z" fill="url(#p3-city-mid)" stroke="#38bdf8" stroke-width="0.6" />
+                      <path d="M280 99H310" stroke="#fbbf24" stroke-width="1" stroke-opacity=".45" />
+                      <path d="M315 176V119L334 108V176Z" fill="#1a2d52" />
+                      <path d="M334 176V108L353 119V176Z" fill="#2f4a7a" />
+                      <path d="M315 176V119L334 108L353 119V176" fill="none" stroke="#38bdf8" stroke-width="0.6" />
+                      <path d="M334 108L353 119" stroke="#fbbf24" stroke-width="1.2" stroke-opacity=".6" />
+                      <polygon points="720,116 716,118.8 716,176 720,176" fill="#5a3b62" />
+                      <path d="M720 176V116H750V176Z" fill="url(#p3-city-mid)" stroke="#38bdf8" stroke-width="0.6" />
+                      <path d="M720 116H750" stroke="#fbbf24" stroke-width="1" stroke-opacity=".45" />
+                      <path d="M755 176V94L780 81V176Z" fill="#2f4a7a" />
+                      <path d="M780 176V81L805 94V176Z" fill="#1a2d52" />
+                      <path d="M755 176V94L780 81L805 94V176" fill="none" stroke="#38bdf8" stroke-width="0.6" />
+                      <path d="M755 94L780 81" stroke="#fbbf24" stroke-width="1.2" stroke-opacity=".6" />
+                      <polygon points="810,120 806,122.8 806,176 810,176" fill="#5a3b62" />
+                      <path d="M810 176V120H840V176Z" fill="url(#p3-city-mid)" stroke="#38bdf8" stroke-width="0.6" />
+                      <path d="M810 120H840" stroke="#fbbf24" stroke-width="1" stroke-opacity=".45" />
+                      <path d="M845 176V105L862 95V176Z" fill="#2f4a7a" stroke="#38bdf8" stroke-width=".6" />
+                    </g>
+                    <rect x="234" y="140" width="638" height="36" fill="url(#p3-city-mist)" />
+
+                    <!-- Ombre de la tour Eiffel -->
+                    <g stroke="#2a0f24" stroke-width="2" fill="none" opacity=".6" transform="translate(2.5 1.5)">
+                    <path d="M370 176L386 127L402 176"/>
+                    <path d="M386 101L378 176 M386 101L394 176"/>
+                    <path d="M386 101V88"/>
                     </g>
 
                     <!-- Tour Eiffel -->
@@ -356,6 +399,10 @@ onBeforeUnmount(() => {
                     <path d="M478 115V107" stroke="#fde68a" stroke-width="2"/>
                     </g>
 
+                    <!-- Côté de l'Arc de Triomphe, à l'ombre -->
+                    <polygon points="498,132 504,135 504,176 498,176" fill="#8a643a" />
+                    <polygon points="502,132 507,134 507,137 502,137" fill="#b07d24" />
+
                     <!-- Notre-Dame de Paris -->
                     <g stroke="#cbd5e1" stroke-width="1" fill="#334155">
                     <path d="M530 176V133H541V176Z"/>
@@ -368,6 +415,9 @@ onBeforeUnmount(() => {
                     <path d="M535 115V103 M562 115V103" stroke="#fbbf24"/>
                     </g>
 
+                    <!-- Côté de Notre-Dame, à l'ombre -->
+                    <polygon points="568,133 572,136 572,176 568,176" fill="#1e293b" />
+
                     <!-- Pyramide du Louvre -->
                     <g>
                     <path d="M690 176L710 130L730 176Z"
@@ -378,18 +428,35 @@ onBeforeUnmount(() => {
                     <path d="M690 176H730" stroke="#fbbf24" stroke-width="2"/>
                     </g>
 
-                    <!-- Gratte-ciel futuristes centraux -->
-                    <g fill="#0b2545" stroke="#38bdf8" stroke-width="1">
-                    <path d="M325 176V78L348 65L371 78V176Z"/>
-                    <path d="M407 176V105H438V176Z"/>
-                    <path d="M510 176V100L530 89L550 100V176Z"/>
-                    <path d="M580 176V93H610V176Z"/>
-                    <path d="M755 176V110H780V176Z"/>
+                    <!-- Face de la pyramide à l'ombre -->
+                    <path d="M710 130L730 176H710Z" fill="#0e7490" fill-opacity=".35" />
+
+                    <!-- Gratte-ciel futuristes centraux, en volume -->
+                    <g>
+                      <path d="M325 176V78L348 65V176Z" fill="#0a1d38" />
+                      <path d="M348 176V65L371 78V176Z" fill="#1d4a7a" />
+                      <path d="M325 176V78L348 65L371 78V176" fill="none" stroke="#38bdf8" stroke-width="1" />
+                      <path d="M348 65L371 78" stroke="#fbbf24" stroke-width="1.2" stroke-opacity=".6" />
+                      <polygon points="438,105 445,109.9 445,176 438,176" fill="#5b3358" />
+                      <path d="M407 176V105H438V176Z" fill="url(#p3-city-front)" stroke="#38bdf8" stroke-width="1" />
+                      <path d="M407 105H438" stroke="#fbbf24" stroke-width="1" stroke-opacity=".45" />
+                      <path d="M510 176V100L530 89V176Z" fill="#0a1d38" />
+                      <path d="M530 176V89L550 100V176Z" fill="#1d4a7a" />
+                      <path d="M510 176V100L530 89L550 100V176" fill="none" stroke="#38bdf8" stroke-width="1" />
+                      <path d="M530 89L550 100" stroke="#fbbf24" stroke-width="1.2" stroke-opacity=".6" />
+                      <polygon points="580,93 573,97.9 573,176 580,176" fill="#061529" />
+                      <path d="M580 176V93H610V176Z" fill="url(#p3-city-front)" stroke="#38bdf8" stroke-width="1" />
+                      <path d="M580 93H610" stroke="#fbbf24" stroke-width="1" stroke-opacity=".45" />
+                      <polygon points="755,110 749,114.2 749,176 755,176" fill="#5b3358" />
+                      <path d="M755 176V110H780V176Z" fill="url(#p3-city-front)" stroke="#38bdf8" stroke-width="1" />
+                      <path d="M755 110H780" stroke="#fbbf24" stroke-width="1" stroke-opacity=".45" />
                     </g>
 
-                    <!-- Grande tour futuriste -->
-                    <path d="M615 176V83L635 57L655 83V176Z"
-                    fill="#102c50" stroke="#7dd3fc" stroke-width="1.5"/>
+                    <!-- Grande tour futuriste : un prisme, face au soleil et face à l'ombre -->
+                    <path d="M615 176V83L635 57V176Z" fill="#0b2142" />
+                    <path d="M635 176V57L655 83V176Z" fill="#1f5084" />
+                    <path d="M615 176V83L635 57L655 83V176" fill="none" stroke="#7dd3fc" stroke-width="1.5" />
+                    <path d="M635 57L655 83" stroke="#fbbf24" stroke-width="1.2" stroke-opacity=".6" />
                     <path d="M635 57V176" stroke="#fbbf24" stroke-width="1.5"/>
 
                     <!-- Fenêtres lumineuses -->
@@ -402,6 +469,9 @@ onBeforeUnmount(() => {
                     <path d="M588 126H595V133H588Z M601 126H608V133H601Z"/>
                     <path d="M765 122H772V129H765Z M765 142H772V149H765Z"/>
                     </g>
+
+                    <!-- Ombre au pied des bâtiments -->
+                    <rect x="234" y="172" width="638" height="4" fill="#020617" opacity=".18" />
 
                     <!-- Reflets du soleil -->
                     <path d="M234 168H872V176H234Z"

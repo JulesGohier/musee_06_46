@@ -5,12 +5,12 @@
 - Site en ligne : **URL_A_COMPLETER**
 - Dépôt : https://github.com/Sazz49/musee_06_46
 
-Le Musée 06–46 est un musée virtuel. On entre en 2026, entre deux portes : le passé (2006–2026) et le futur (2026–2046). Cinq salles, 37 événements. On déplace Pio, un pingouin, au clavier ou à la souris. Quand il s'approche d'un objet, on ouvre sa fiche : une question, une histoire, et ce que l'événement a changé.
+Le Musée 06–46 est un musée virtuel. On entre en 2026, entre deux portes : le passé (2006–2026) et le futur (2026–2046). Cinq salles, 36 événements. On déplace Pio, un pingouin, au clavier ou à la souris. Quand il s'approche d'un objet, on ouvre sa fiche : une question, une histoire, et ce que l'événement a changé.
 
 | Salle | Période | Thème |
 |---|---|---|
 | P1 | 2006–2014 | L’ère des ruptures |
-| P2 | 2014–2022 | Le monde en sept objets |
+| P2 | 2014–2022 | Le monde en six objets |
 | P3 | 2022–2030 | Aux portes du futur |
 | P4 | 2030–2038 | Le Bureau du Futur |
 | P5 | 2038–2046 | L’horizon interstellaire |
