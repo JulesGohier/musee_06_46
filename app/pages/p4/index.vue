@@ -272,10 +272,14 @@ onBeforeUnmount(() => {
               <stop offset=".68" stop-color="#0d2342" />
               <stop offset="1" stop-color="#3c1812" />
             </linearGradient>
-            <radialGradient id="p4-mars-glow" cx=".4" cy=".35" r=".7">
-              <stop stop-color="#ff9955" />
-              <stop offset=".65" stop-color="#b93e18" />
-              <stop offset="1" stop-color="#4e1608" />
+            <radialGradient id="p4-earth-ocean" cx=".38" cy=".32" r=".78">
+              <stop stop-color="#5ec8ff" />
+              <stop offset=".55" stop-color="#1d6fb8" />
+              <stop offset="1" stop-color="#0b2a5c" />
+            </radialGradient>
+            <radialGradient id="p4-earth-shade" cx=".3" cy=".28" r=".85">
+              <stop offset=".55" stop-color="#020617" stop-opacity="0" />
+              <stop offset="1" stop-color="#020617" stop-opacity=".6" />
             </radialGradient>
             <linearGradient id="p4-fusion" x2="1" y2="0">
               <stop stop-color="#8b5cf6" />
@@ -303,14 +307,47 @@ onBeforeUnmount(() => {
           <path d="M213 195V45H893V195Z" fill="url(#p4-wall)" stroke="#4aa5ce" />
           <path d="M78 454V304L213 45V195Z" fill="#0b2643" stroke="#4aa5ce" />
 
-          <!-- Baie vitrée panoramique sur l'espace et Mars -->
+          <!-- Baie vitrée panoramique sur l'espace et la Terre -->
           <g aria-hidden="true">
             <rect x="234" y="62" width="638" height="114" rx="4" fill="url(#p4-space)" stroke="#55c7eb" stroke-width="1.5" />
             <clipPath id="p4-window-clip">
               <rect x="234" y="62" width="638" height="114" rx="4" />
             </clipPath>
             <g clip-path="url(#p4-window-clip)">
-              <circle cx="812" cy="154" r="46" fill="url(#p4-mars-glow)" />
+              <!-- La Terre, entière dans la fenêtre -->
+              <g transform="translate(812 124) scale(.88)">
+                <clipPath id="p4-earth-clip"><circle r="40" /></clipPath>
+                <circle r="45" fill="#38bdf8" opacity=".12" />
+                <circle r="42" fill="none" stroke="#7dd3fc" stroke-width="2" opacity=".35" />
+                <circle r="40" fill="url(#p4-earth-ocean)" />
+                <g clip-path="url(#p4-earth-clip)">
+                  <!-- Continents : Europe, Afrique, Arabie, Amérique du Sud, Groenland -->
+                  <g fill="#3fae5a" stroke="#2f8f46" stroke-width=".6">
+                    <path d="M-10 -24C-4 -30 6 -30 12 -26C14 -22 8 -18 2 -18C-4 -16 -10 -18 -12 -21Z" />
+                    <path d="M-2 -8C6 -10 14 -6 16 2C18 8 14 12 12 18C10 24 6 30 2 32C-2 30 -4 24 -6 18C-8 12 -14 10 -16 4C-16 -2 -10 -6 -2 -8Z" />
+                    <path d="M18 -6C24 -6 28 0 26 6C22 8 18 4 18 -6Z" />
+                    <path d="M-40 6C-34 4 -28 8 -28 14C-28 22 -32 30 -38 34L-44 34Z" />
+                    <path d="M-26 -30C-20 -34 -14 -32 -16 -28C-20 -26 -24 -26 -26 -30Z" />
+                  </g>
+                  <!-- Déserts : Sahara et Arabie -->
+                  <g fill="#d6b36a" opacity=".85">
+                    <path d="M-10 -4C-2 -7 8 -6 13 -1C10 3 0 4 -8 3C-12 2 -13 -1 -10 -4Z" />
+                    <path d="M20 -3C23 -2 25 1 24 4C22 4 20 2 20 -3Z" />
+                  </g>
+                  <!-- Calottes glaciaires -->
+                  <ellipse cy="-39" rx="16" ry="5" fill="#f1f5f9" opacity=".9" />
+                  <ellipse cy="39" rx="22" ry="5" fill="#f1f5f9" opacity=".9" />
+                  <!-- Nuages -->
+                  <g fill="none" stroke="#ffffff" stroke-linecap="round" opacity=".7">
+                    <path d="M-34 -10Q-26 -14 -18 -10T-2 -10" stroke-width="2.5" />
+                    <path d="M4 10Q12 6 20 10T34 9" stroke-width="2" />
+                    <path d="M-22 24Q-14 20 -6 24" stroke-width="2" />
+                    <path d="M14 -30Q20 -33 26 -29" stroke-width="1.8" />
+                  </g>
+                  <!-- Côté nuit -->
+                  <circle r="40" fill="url(#p4-earth-shade)" />
+                </g>
+              </g>
               <circle cx="290" cy="84" r="1.4" fill="#fff" />
               <circle cx="380" cy="96" r="1" fill="#8be9ff" />
               <circle cx="490" cy="78" r="1.5" fill="#fff" />
