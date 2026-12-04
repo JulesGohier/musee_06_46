@@ -7,15 +7,17 @@ const props = withDefaults(defineProps<{
   canPrevious: boolean
   canNext: boolean
   motion?: boolean
-}>(), { motion: true })
+  fictional?: boolean
+  viewBox?: string
+}>(), { motion: true, fictional: undefined })
 
 const emit = defineEmits<{ close: [], replay: [], step: [delta: number] }>()
 const dialog = ref<HTMLDialogElement>()
 const body = ref<HTMLElement>()
 const replayCount = ref(0)
 const earth = computed(() => props.artId.startsWith('p2-') && props.event.year === 2022)
-const artworkView = computed(() => earth.value ? '-53 -118 106 106' :
-  props.artId.startsWith('p2-') ? '-70 -137 140 140' : '-60 -121 120 108')
+const artworkView = computed(() => props.viewBox ?? (earth.value ? '-53 -118 106 106' :
+  props.artId.startsWith('p2-') ? '-70 -137 140 140' : '-60 -121 120 108'))
 
 let returnFocus: Element | null
 let scrollRoot: HTMLElement | null
@@ -68,21 +70,26 @@ function close() {
     aria-labelledby="visit-notice-title" @cancel.prevent="close">
     <div class="modal-inner">
       <header class="notice-toolbar">
-        <span>{{ event.year }} <template v-if="event.year > 2026">· Scénario imaginé</template></span>
+        <span>{{ event.year }} <template v-if="fictional ?? (event.year > 2026)">· Scénario imaginé</template></span>
         <button type="button" autofocus @click="close">Fermer <kbd>Échap</kbd></button>
       </header>
       <div ref="body" class="notice-content">
         <figure :class="{ earth }">
-          <svg :key="`${artId}-${replayCount}`" :viewBox="artworkView" aria-hidden="true">
-            <g class="illustration"><use :href="`#${artId}`" /></g>
-          </svg>
+          <slot name="artwork" :key="`${artId}-${replayCount}`" :event="event">
+            <svg :viewBox="artworkView" aria-hidden="true">
+              <g class="illustration"><use :href="`#${artId}`" /></g>
+            </svg>
+          </slot>
           <figcaption v-if="earth">8 000 000 000</figcaption>
         </figure>
         <article>
           <h2 id="visit-notice-title">{{ event.title }}</h2>
-          <p>{{ event.note }}</p>
-          <p v-if="event.impact">{{ event.impact }}</p>
-          <p v-if="earth">Et toi, tu fais partie de cette histoire.</p>
+          <slot name="details" />
+          <slot name="story" :event="event">
+            <p>{{ event.note }}</p>
+            <p v-if="event.impact">{{ event.impact }}</p>
+            <p v-if="earth">Et toi, tu fais partie de cette histoire.</p>
+          </slot>
           <a v-if="event.url" :href="event.url" target="_blank" rel="noopener noreferrer">Source · {{ event.source }}</a>
           <slot />
         </article>
@@ -138,7 +145,7 @@ function close() {
 }
 .notice-content article { align-self: start; }
 figure { margin: 0; text-align: center; }
-figure svg { display: block; width: 100%; max-height: 48dvh; overflow: visible; }
+figure :deep(svg) { display: block; width: 100%; max-height: 48dvh; overflow: visible; }
 figcaption { font-size: clamp(1.3rem, 4vw, 2.45rem); font-weight: 700; color: #a4efff; }
 h2 { margin: 0; line-height: 1.15; font-size: clamp(1.5rem, 3vw, 2.4rem); }
 a { color: #a4efff; }
@@ -163,7 +170,7 @@ kbd { font: inherit; color: #a4efff; margin-inline-start: .25em; }
 }
 @media (max-width: 650px) {
   .notice-content { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  figure svg { max-height: 28dvh; }
+  figure :deep(svg) { max-height: 28dvh; }
 }
 .no-motion .illustration { animation: none; }
 @media (prefers-reduced-motion: reduce) { .illustration { animation: none; } }

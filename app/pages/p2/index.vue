@@ -66,7 +66,7 @@ const held = new Set<string>()
 let frame = 0
 let previous = 0
 let running = false
-let trip: { from: Point, started: number, duration: number } | undefined
+let trip: { from: Point, started: number, duration: number, onArrival?: () => void } | undefined
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 function floorPoint({ x, y }: Point): Point {
@@ -91,17 +91,18 @@ function startFrame() {
   frame = requestAnimationFrame(tick)
 }
 
-function travel(point: Point, maxDuration: number) {
+function travel(point: Point, maxDuration: number, onArrival?: () => void) {
   held.clear()
   const target = floorPoint(point)
   if (!animations.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     clearMovement()
     place(target)
     walking.value = false
+    onArrival?.()
     return
   }
   destination.value = target
-  trip = { from: position.value, started: performance.now(), duration: Math.min(maxDuration, distance(position.value, target) / .64) }
+  trip = { from: position.value, started: performance.now(), duration: Math.min(maxDuration, distance(position.value, target) / .64), onArrival }
   startFrame()
 }
 
@@ -112,13 +113,13 @@ function moveTo(event: MouseEvent) {
   travel(new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()), 750)
 }
 
-function select(item: Exhibit) {
+function select(item: Exhibit, onArrival?: () => void) {
   if (props.tour) {
     emit('select', exhibits.indexOf(item))
     return
   }
   selected.value = item
-  travel({ x: item.x + (item.x > 680 ? -74 : 74), y: item.y + 32 }, 310)
+  travel({ x: item.x + (item.x > 680 ? -74 : 74), y: item.y + 32 }, 310, onArrival)
 }
 
 function tick(now: number) {
@@ -133,8 +134,10 @@ function tick(now: number) {
       y: trip.from.y + (target.y - trip.from.y) * progress,
     })
     if (progress === 1) {
+      const onArrival = trip.onArrival
       destination.value = undefined
       trip = undefined
+      onArrival?.()
     }
   } else {
     let dx = 0
@@ -191,6 +194,14 @@ function readStory(item: Exhibit) {
   notice.value = item
 }
 
+function inspectFromObject(item: Exhibit, event: Event) {
+  if (event.currentTarget instanceof SVGElement) {
+    event.currentTarget.focus({ preventScroll: true })
+  }
+  if (!props.tour && event.type === 'click') select(item, () => readStory(item))
+  else readStory(item)
+}
+
 function markSeen(index: number) {
   const item = exhibits[index]
   if (item) discover(item)
@@ -225,9 +236,10 @@ function keyDown(event: KeyboardEvent) {
   if (notice.value || event.altKey || event.ctrlKey || event.metaKey) return
   const key = event.key.toLowerCase()
   running = event.shiftKey
-  if (!props.tour && key === 'e' && !event.repeat && current.value) {
+  const activatesControl = event.target instanceof Element && event.target.closest('button, a, [role="button"]')
+  if (!props.tour && !event.repeat && current.value && (key === 'e' || (key === 'enter' && !activatesControl))) {
     event.preventDefault()
-    runAction(current.value)
+    readStory(current.value)
   } else if (Object.hasOwn(directions, key)) {
     event.preventDefault()
     selected.value = undefined
@@ -342,8 +354,9 @@ onBeforeUnmount(() => {
             :transform="`translate(${item.x} ${item.y})`"
             :class="{ active: current?.year === item.year, seen: seen.includes(item.year), played: plays[item.year] }"
             class="exhibit" role="button" tabindex="0" :aria-label="`${item.year} · ${item.title}`"
-            @click.stop="tour ? readStory(item) : select(item)"
-            @keydown.enter.stop.prevent="tour ? readStory(item) : select(item)">
+            @click.stop="inspectFromObject(item, $event)"
+            @keydown.enter.stop.prevent="inspectFromObject(item, $event)"
+            @keydown.space.stop.prevent="inspectFromObject(item, $event)">
             <rect x="-55" :y="item.year === 2015 ? -125 : -115" width="110" height="130" fill="transparent" />
             <g v-if="item.year === 2016 && plays[2016]" class="hidden-creature" :class="{ found: creatureFound }" @click.stop="findCreature">
               <rect x="34" y="-59" width="47" height="47" fill="transparent" />
@@ -480,8 +493,8 @@ onBeforeUnmount(() => {
           <p v-else>Approchez Pio d’un objet ou choisissez une année.</p>
         </div>
         <div v-if="current" class="actions">
-          <button type="button" @click="runAction(current)">{{ lookingForCreature ? 'Découvrir la créature' : current.action }} <kbd v-if="!tour">E</kbd></button>
-          <button v-if="!tour" type="button" @click="readStory(current)">Lire l’histoire</button>
+          <button type="button" @click="runAction(current)">{{ lookingForCreature ? 'Découvrir la créature' : current.action }}</button>
+          <button v-if="!tour" type="button" @click="readStory(current)">Lire l’histoire <kbd>E</kbd></button>
         </div>
       </section>
       <nav class="years" aria-label="Aller à un objet par année">
