@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { salonNavigation } from '~/utils/salons'
 import { p1Exhibits as exhibits, exhibitArt, type VisitState } from '~/utils/visit'
+import { spotInFrontOf, walkAroundPlinths, type PlinthSize } from '~/utils/pio'
 
 const props = defineProps<{ tour?: VisitState }>()
 const emit = defineEmits<{ inspect: [index: number], select: [index: number] }>()
@@ -36,7 +37,9 @@ defineExpose({ markSeen })
 const facing = ref(1)
 const walking = ref(false)
 
-const scale = computed(() => 1 + 0.075 * Math.max(0, ...seen.value.map(year => exhibits.findIndex(item => item.year === year) + 1)))
+// Pio garde la même taille pendant toute la visite.
+const scale = 1
+const PLINTH: PlinthSize = { rx: 44, ry: 14 }
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
 const currentNoticeIndex = computed(() => {
@@ -103,13 +106,20 @@ function tick(now: number) {
   walking.value = length > 0 && !notice.value
   if (walking.value) {
     const stride = target ? Math.min(step, length) : step
-    position.value = floorPoint({ x: position.value.x + stride * dx / length, y: position.value.y + stride * dy / length })
+    const before = position.value
+    position.value = walkAroundPlinths(before, stride * dx / length, stride * dy / length, exhibits, PLINTH, floorPoint)
     if (Math.abs(dx) > 0.1) facing.value = Math.sign(dx)
+    if (stride > 0.01 && distance(before, position.value) < 0.01) walking.value = false
   }
-  if (target && length <= step) {
+  // Arrivé, ou bloqué contre un socle : Pio s'arrête là.
+  if (target && (length <= step || !walking.value)) {
     destination.value = undefined
     walking.value = false
-    if (pendingExhibit) openExhibit(pendingExhibit)
+    if (pendingExhibit) {
+      // Bloqué en chemin vers une œuvre : Pio la rejoint directement, comme en P3.
+      position.value = target
+      openExhibit(pendingExhibit)
+    }
   }
   frame = requestAnimationFrame(tick)
 }
@@ -141,7 +151,7 @@ function inspectFromObject(exhibit: Exhibit, event: Event) {
     return
   }
 
-  const target = floorPoint({ x: exhibit.x, y: exhibit.y + 30 })
+  const target = spotInFrontOf(exhibit, exhibits, PLINTH, floorPoint)
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     position.value = target
     openExhibit(exhibit)
