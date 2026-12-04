@@ -29,6 +29,7 @@ useHead({
           <span class="label">2026-2046</span>
         </NuxtLink>
       </div>
+      <NuxtLink class="hearts-link" to="/coeurs">♥ Coups de cœur du public</NuxtLink>
     </section>
   </main>
 </template>
@@ -111,4 +112,15 @@ h1 { margin: 0 0 clamp(20px, 5vh, 48px); font-size: clamp(1.45rem, 5vw, 2.65rem)
   overflow: visible;
   filter: drop-shadow(0 0 10px #2fd0ff66);
 }
+.hearts-link {
+  display: inline-block;
+  margin-top: clamp(28px, 5vh, 48px);
+  padding: 6px 14px;
+  border: 1px solid #fb7185;
+  border-radius: 999px;
+  color: #fecdd3;
+  text-decoration: none;
+}
+.hearts-link:hover,
+.hearts-link:focus-visible { background: #4c1d2b; outline: 2px solid #fb7185; outline-offset: 2px; }
 </style>
