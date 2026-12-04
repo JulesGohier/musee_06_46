@@ -11,7 +11,7 @@ useHead({
 })
 
 const LINE1 = 'Bienvenue dans l’expérience immersive de voyage dans le temps de notre musée'
-const LINE2 = 'Début du voyage de 2006 à aujourd’hui (2046)'
+const LINE2 = 'Voyage de 2006 à 2046'
 
 const n1 = ref(0)
 const n2 = ref(0)

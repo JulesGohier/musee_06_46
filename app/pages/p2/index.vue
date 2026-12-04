@@ -1,5 +1,13 @@
 <script setup lang="ts">
-useHead({
+import { salonNavigation, salons } from '~/utils/salons'
+import { p2Exhibits as exhibits, exhibitArt, type VisitState } from '~/utils/visit'
+
+const props = defineProps<{ tour?: VisitState }>()
+const emit = defineEmits<{ inspect: [index: number], select: [index: number], discovered: [index: number] }>()
+const focusExhibit = computed(() => props.tour ? exhibits[props.tour.index] : undefined)
+const artId = (item: Exhibit) => exhibitArt('p2', exhibits.indexOf(item))
+
+if (!props.tour) useHead({
   title: 'Salon 2014–2022 · Le monde en sept objets',
   link: [
     { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
@@ -8,40 +16,45 @@ useHead({
   ],
 })
 
-const exhibits = [
-  { year: 2015, x: 254, y: 223, title: 'Le retour de Falcon 9', question: 'Pourquoi récupérer le premier étage d’une fusée ?', note: 'En décembre 2015, le premier étage de Falcon 9 revient se poser debout après un lancement orbital. Le récupérer permet de le préparer pour un autre vol.' },
-  { year: 2016, x: 445, y: 223, title: 'Pokémon GO', question: 'Comment un jeu peut-il transformer une rue en terrain d’exploration ?', note: 'Pokémon GO associe la carte du monde réel à une chasse aux créatures virtuelles. Dans ce salon, le téléphone révèle une créature inventée aux oreilles lumineuses.' },
-  { year: 2017, x: 634, y: 223, title: 'Face ID sur l’iPhone X', question: 'Quelle forme le téléphone reconnaît-il pour se déverrouiller ?', note: 'L’iPhone X introduit Face ID, qui s’appuie sur une carte de profondeur du visage. Cette animation du musée simule la reconnaissance de Pio.' },
-  { year: 2019, x: 480, y: 328, title: 'Première image d’un trou noir', question: 'Que voit-on briller autour de l’ombre du trou noir ?', note: 'En 2019, l’Event Horizon Telescope publie une image de l’ombre du trou noir de la galaxie M87. L’anneau lumineux provient de la matière chaude qui l’entoure.' },
-  { year: 2020, x: 185, y: 389, title: 'Pandémie de Covid-19', question: 'Comment témoigner son soutien quand chacun reste chez soi ?', note: 'Pendant les confinements, des habitants se retrouvent à leurs fenêtres pour soutenir les soignants. Dans cette rue miniature, les fenêtres s’illuminent en signe de solidarité.' },
-  { year: 2021, x: 345, y: 389, title: 'Vaccination contre le Covid-19', question: 'Comment organiser l’accueil de nombreuses personnes dans un quartier ?', note: 'En 2021, des campagnes de vaccination se déploient à grande échelle. Dans la même rue miniature, un centre ouvre ses portes pour accueillir les habitants.' },
-  { year: 2022, x: 733, y: 365, title: 'Huit milliards d’habitants', question: 'Que représente un point lumineux à l’échelle de la planète ?', note: 'Selon les estimations de l’ONU, la population mondiale atteint huit milliards de personnes en novembre 2022. Les points du globe évoquent les habitants de la planète.' },
-]
+const roomLinks = salonNavigation('p2')
+const futureSalon = salons.find(salon => salon.wing === 'future' && salon.available)
+const lastExhibit = exhibits.at(-1)
+
+
 
 type Point = { x: number, y: number }
 type Exhibit = typeof exhibits[number]
 const position = ref<Point>({ x: 535, y: 426 })
 const destination = ref<Point>()
+const selected = shallowRef<Exhibit>()
 const scene = ref<SVGSVGElement>()
-const dialog = ref<HTMLDialogElement>()
-const notice = ref<Exhibit>()
+const notice = shallowRef<Exhibit>()
 const seen = ref<number[]>([])
+const plays = reactive<Record<number, number>>({})
+const windows = ref(0)
+const creatureFound = ref(false)
+const animations = ref(true)
 const facing = ref(1)
 const walking = ref(false)
 const scale = computed(() => 1 + .085 * Math.max(0, ...seen.value.map(year => exhibits.findIndex(item => item.year === year) + 1)))
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
-const nearby = computed(() => {
-  let nearest: Exhibit | undefined
+
+function nearest(point: Point) {
+  let exhibit: Exhibit | undefined
   let range = 60
-  for (const exhibit of exhibits) {
-    const gap = distance(position.value, exhibit)
+  for (const item of exhibits) {
+    const gap = distance(point, item)
     if (gap < range) {
-      nearest = exhibit
+      exhibit = item
       range = gap
     }
   }
-  return nearest
-})
+  return exhibit
+}
+
+const nearby = shallowRef(nearest(position.value))
+const current = computed(() => props.tour ? focusExhibit.value : walking.value || destination.value ? undefined : selected.value && distance(position.value, selected.value) < 90 ? selected.value : nearby.value)
+const lookingForCreature = computed(() => current.value?.year === 2016 && !!plays[2016] && !creatureFound.value)
 
 const directions: Record<string, Point> = {
   arrowleft: { x: -1, y: 0 }, q: { x: -1, y: 0 },
@@ -52,6 +65,8 @@ const directions: Record<string, Point> = {
 const held = new Set<string>()
 let frame = 0
 let previous = 0
+let running = false
+let trip: { from: Point, started: number, duration: number } | undefined
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 function floorPoint({ x, y }: Point): Point {
@@ -60,79 +75,186 @@ function floorPoint({ x, y }: Point): Point {
   return { x: clamp(x, left + 13, left + 668), y: depth }
 }
 
+function place(point: Point) {
+  const dx = point.x - position.value.x
+  const moved = distance(point, position.value) > .001
+  walking.value = moved
+  if (!moved) return
+  if (Math.abs(dx) > .1) facing.value = Math.sign(dx)
+  position.value = point
+  nearby.value = nearest(point)
+}
+
+function startFrame() {
+  if (frame) return
+  previous = performance.now()
+  frame = requestAnimationFrame(tick)
+}
+
+function travel(point: Point, maxDuration: number) {
+  held.clear()
+  const target = floorPoint(point)
+  if (!animations.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    clearMovement()
+    place(target)
+    walking.value = false
+    return
+  }
+  destination.value = target
+  trip = { from: position.value, started: performance.now(), duration: Math.min(maxDuration, distance(position.value, target) / .64) }
+  startFrame()
+}
+
 function moveTo(event: MouseEvent) {
   const matrix = scene.value?.getScreenCTM()
   if (!matrix) return
-  destination.value = floorPoint(new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()))
+  selected.value = undefined
+  travel(new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()), 750)
+}
+
+function select(item: Exhibit) {
+  if (props.tour) {
+    emit('select', exhibits.indexOf(item))
+    return
+  }
+  selected.value = item
+  travel({ x: item.x + (item.x > 680 ? -74 : 74), y: item.y + 32 }, 310)
 }
 
 function tick(now: number) {
-  const step = Math.min(now - previous, 40) * .21
+  frame = 0
+  const elapsed = Math.min(now - previous, 40)
   previous = now
-  let dx = 0
-  let dy = 0
-  for (const key of held) {
-    const direction = directions[key]!
-    dx += direction.x
-    dy += direction.y
-  }
   const target = destination.value
-  if (target) {
-    dx = target.x - position.value.x
-    dy = target.y - position.value.y
+  if (target && trip) {
+    const progress = trip.duration ? clamp((now - trip.started) / trip.duration, 0, 1) : 1
+    place({
+      x: trip.from.x + (target.x - trip.from.x) * progress,
+      y: trip.from.y + (target.y - trip.from.y) * progress,
+    })
+    if (progress === 1) {
+      destination.value = undefined
+      trip = undefined
+    }
+  } else {
+    let dx = 0
+    let dy = 0
+    for (const key of held) {
+      const direction = directions[key]!
+      dx += direction.x
+      dy += direction.y
+    }
+    const length = Math.hypot(dx, dy)
+    if (length) {
+      const step = elapsed * (running ? .62 : .33) / length
+      place(floorPoint({ x: position.value.x + dx * step, y: position.value.y + dy * step }))
+    } else {
+      walking.value = false
+    }
   }
-  const length = Math.hypot(dx, dy)
-  walking.value = length > 0 && !notice.value
-  if (walking.value) {
-    const stride = target ? Math.min(step, length) : step
-    position.value = floorPoint({ x: position.value.x + stride * dx / length, y: position.value.y + stride * dy / length })
-    if (Math.abs(dx) > .1) facing.value = Math.sign(dx)
-  }
-  if (target && length <= step) destination.value = undefined
-  frame = requestAnimationFrame(tick)
+  if (destination.value || held.size) frame = requestAnimationFrame(tick)
+  else walking.value = false
 }
 
-async function explore() {
-  const exhibit = nearby.value
-  if (!exhibit || notice.value) return
-  notice.value = exhibit
-  if (!seen.value.includes(exhibit.year)) seen.value.push(exhibit.year)
-  clearMovement()
-  await nextTick()
-  dialog.value?.showModal()
+function discover(item: Exhibit) {
+  if (seen.value.includes(item.year)) return
+  seen.value.push(item.year)
+  if (props.tour) emit('discovered', exhibits.indexOf(item))
 }
+
+function play(item: Exhibit) {
+  if (item.year === 2020) windows.value = windows.value % 12 + 1
+  if (item.year === 2016) creatureFound.value = false
+  else discover(item)
+  plays[item.year] = (plays[item.year] ?? 0) + 1
+}
+
+function runAction(item: Exhibit) {
+  if (lookingForCreature.value) findCreature()
+  else play(item)
+}
+
+function findCreature() {
+  const item = exhibits[1]!
+  if (!plays[item.year] || creatureFound.value) return
+  creatureFound.value = true
+  discover(item)
+}
+
+function readStory(item: Exhibit) {
+  if (props.tour) {
+    emit('inspect', exhibits.indexOf(item))
+    return
+  }
+  clearMovement()
+  discover(item)
+  notice.value = item
+}
+
+function markSeen(index: number) {
+  const item = exhibits[index]
+  if (item) discover(item)
+}
+
+function replay(index: number) {
+  const item = exhibits[index]
+  if (item) play(item)
+}
+
+defineExpose({ markSeen, replay })
 
 function clearMovement() {
+  cancelAnimationFrame(frame)
+  frame = 0
   held.clear()
   destination.value = undefined
+  trip = undefined
+  walking.value = false
+  running = false
 }
 
 function keyDown(event: KeyboardEvent) {
+  if (event.defaultPrevented || (props.tour && (!props.tour.active || props.tour.reading))) return
+  if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select')) return
+  if (props.tour && ['e', 'Enter'].includes(event.key) && !event.repeat && focusExhibit.value
+    && (event.key !== 'Enter' || !(event.target instanceof Element && event.target.closest('button, a, [role="button"]')))) {
+    event.preventDefault()
+    emit('inspect', props.tour.index)
+    return
+  }
   if (notice.value || event.altKey || event.ctrlKey || event.metaKey) return
   const key = event.key.toLowerCase()
-  if (key === 'e' && !event.repeat && nearby.value) {
+  running = event.shiftKey
+  if (!props.tour && key === 'e' && !event.repeat && current.value) {
     event.preventDefault()
-    void explore()
+    runAction(current.value)
   } else if (Object.hasOwn(directions, key)) {
     event.preventDefault()
+    selected.value = undefined
     destination.value = undefined
+    trip = undefined
     held.add(key)
+    startFrame()
   }
 }
 
+watch(() => [props.tour?.active, props.tour?.reading], ([active, reading]) => {
+  if (active === false || reading) clearMovement()
+})
+
 function keyUp(event: KeyboardEvent) {
+  running = event.shiftKey
   held.delete(event.key.toLowerCase())
+  if (!held.size && !destination.value) clearMovement()
 }
 
 onMounted(() => {
-  previous = performance.now()
-  frame = requestAnimationFrame(tick)
   window.addEventListener('keydown', keyDown)
   window.addEventListener('keyup', keyUp)
   window.addEventListener('blur', clearMovement)
 })
 onBeforeUnmount(() => {
-  cancelAnimationFrame(frame)
+  clearMovement()
   window.removeEventListener('keydown', keyDown)
   window.removeEventListener('keyup', keyUp)
   window.removeEventListener('blur', clearMovement)
@@ -140,21 +262,34 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="stage">
-    <article class="salon">
-      <header>
+  <component :is="tour ? 'section' : 'main'" class="stage" :class="{ embedded: tour }">
+    <article class="salon" :class="{ 'no-motion': !animations }">
+      <header v-if="!tour">
         <h1><span>Salon 2014–2022</span><span class="separator"> · </span>Le monde en sept objets</h1>
-        <p>{{ seen.length }} / 7 objets découverts</p>
+        <div class="header-meta">
+          <p>{{ seen.length }} / 7 objets découverts</p>
+          <nav class="room-links" aria-label="Navigation des salons">
+            <NuxtLink v-if="roomLinks.previous" :to="roomLinks.previous.path" :prefetch="false">← Salon précédent</NuxtLink>
+            <span v-else class="nav-placeholder" aria-hidden="true"></span>
+            <NuxtLink to="/experience" :prefetch="false">Retour aux portes</NuxtLink>
+            <NuxtLink v-if="futureSalon" :to="futureSalon.path" :prefetch="false">Vers le futur →</NuxtLink>
+          </nav>
+        </div>
       </header>
 
       <div class="frame">
         <svg ref="scene" class="scene" viewBox="45 28 880 450" aria-label="Salle du musée en trois quarts. Touchez le sol pour déplacer Pio." @click="moveTo">
           <defs>
             <linearGradient id="p2-wall" x2="0" y2="1">
-              <stop stop-color="#153d63" /><stop offset="1" stop-color="#0a213f" />
+              <stop stop-color="#13385c" /><stop offset="1" stop-color="#091d38" />
             </linearGradient>
             <linearGradient id="p2-floor" x2=".2" y2="1">
-              <stop stop-color="#143a57" /><stop offset="1" stop-color="#08172f" />
+              <stop stop-color="#133754" /><stop offset="1" stop-color="#07152b" />
+            </linearGradient>
+            <linearGradient id="p2-sky" x2="0" y2="1">
+              <stop stop-color="#030a18" />
+              <stop offset=".7" stop-color="#0b2546" />
+              <stop offset="1" stop-color="#134e6f" />
             </linearGradient>
             <linearGradient id="p2-ring" x2=".15" y2="1">
               <stop stop-color="#9d321a" /><stop offset=".55" stop-color="#ff7027" /><stop offset="1" stop-color="#ffe4a0" />
@@ -180,32 +315,63 @@ onBeforeUnmount(() => {
 
           <path d="M213 195V45H893V195Z" fill="url(#p2-wall)" stroke="#4aa5ce" />
           <path d="M78 454V304L213 45V195Z" fill="#0b2643" stroke="#4aa5ce" />
-          <path d="M92 404V312L197 111V201ZM228 60H878V181H228Z" fill="none" stroke="#599ec0" opacity=".48" />
-          <path d="M78 304 213 45H893M91 319 224 61H878" fill="none" stroke="#62deff" class="cyan-glow" />
-          <path d="M365 61V181M542 61V181M727 61V181" stroke="#347493" />
-          <path d="M259 76H340M397 76H511M571 76H696M748 76H857" stroke="#91eaff" stroke-width="2" class="cyan-glow" />
-          <path d="M97 373 191 194M240 180H877" stroke="#133b5e" stroke-width="8" />
-          <path d="M111 350 145 285M153 268 187 203" stroke="#42a7cc" opacity=".55" />
+          <g aria-hidden="true">
+            <rect x="234" y="62" width="638" height="114" rx="4" fill="url(#p2-sky)" stroke="#55c7eb" stroke-width="1.5" />
+            <clipPath id="p2-window-clip">
+              <rect x="234" y="62" width="638" height="114" rx="4" />
+            </clipPath>
+            <g clip-path="url(#p2-window-clip)">
+              <circle cx="806" cy="170" r="52" fill="url(#p2-earth)" />
+              <path d="M764 148Q787 138 807 153T850 160" fill="none" stroke="#6ee7b7" stroke-width="5" stroke-linecap="round" opacity=".55" />
+              <circle cx="290" cy="84" r="1.4" fill="#fff" />
+              <circle cx="380" cy="96" r="1" fill="#8be9ff" />
+              <circle cx="490" cy="78" r="1" fill="#fff" />
+              <circle cx="615" cy="92" r="1.2" fill="#fde68a" />
+              <circle cx="710" cy="80" r="1.5" fill="#fff" />
+              <path d="M395 62V176M555 62V176M715 62V176" stroke="#38bdf8" stroke-opacity=".28" />
+              <text x="862" y="77" text-anchor="end" font-size="8" fill="#7dd3fc" opacity=".75">ARCHIVES 2014–2022 · SALLE 02</text>
+            </g>
+          </g>
 
-          <g v-for="item in exhibits" :key="item.year" :transform="`translate(${item.x} ${item.y})`"
-            :class="{ active: nearby?.year === item.year, seen: seen.includes(item.year) }">
+          <path d="M92 404V312L197 111V201Z" fill="none" stroke="#599ec0" opacity=".48" />
+          <path d="M78 304 213 45H893M91 319 224 61H878" fill="none" stroke="#62deff" class="cyan-glow" />
+          <path d="M97 373 191 194" stroke="#133b5e" stroke-width="8" />
+          <path d="M111 350 145 285M153 268 187 203" stroke="#42a7cc" opacity=".7" />
+
+          <g v-for="item in exhibits" :key="artId(item)"
+            :transform="`translate(${item.x} ${item.y})`"
+            :class="{ active: current?.year === item.year, seen: seen.includes(item.year), played: plays[item.year] }"
+            class="exhibit" role="button" tabindex="0" :aria-label="`${item.year} · ${item.title}`"
+            @click.stop="tour ? readStory(item) : select(item)"
+            @keydown.enter.stop.prevent="tour ? readStory(item) : select(item)">
+            <rect x="-55" :y="item.year === 2015 ? -125 : -115" width="110" height="130" fill="transparent" />
+            <g v-if="item.year === 2016 && plays[2016]" class="hidden-creature" :class="{ found: creatureFound }" @click.stop="findCreature">
+              <rect x="34" y="-59" width="47" height="47" fill="transparent" />
+              <path d="M37 -39Q34 -54 41 -52L47 -43L53 -51Q63 -52 59 -39Q68 -24 51 -24Q37 -24 37 -39Z" fill="#bcfff0" />
+              <circle cx="45" cy="-37" r="2" fill="#112940" /><circle cx="54" cy="-37" r="2" fill="#112940" />
+              <path d="M46 -32Q51 -28 55 -32" fill="none" stroke="#112940" />
+            </g>
             <ellipse cy="3" rx="59" ry="15" fill="#020b1d" opacity=".6" />
             <use href="#p2-plinth" />
             <path class="pedestal-light" d="M-46 -14H37" stroke="#4292ae" stroke-width="2" />
 
-            <g v-if="item.year === 2015" class="rocket">
+            <g :id="artId(item)" :class="{ played: plays[item.year] }">
+            <g v-if="item.year === 2015" class="rocket-display">
+              <ellipse cy="-24" rx="25" ry="5" fill="#0b2338" stroke="#73bad4" stroke-dasharray="4 2" />
+              <g :key="plays[2015]" class="rocket">
               <path d="M-8 -31V-102Q-8 -113 0 -120Q8 -113 8 -102V-31Z" fill="#dbeaf3" stroke="#fff" />
               <path d="M1 -110V-34H8V-102Z" fill="#82a2b7" />
-              <path d="M-8 -43 -23 -25H-17L-5 -32M8 -43 23 -25H17L5 -32" fill="#aac7d6" stroke="#e8fbff" />
+              <path class="landing-legs" d="M-8 -43 -23 -25H-17L-5 -32M8 -43 23 -25H17L5 -32" fill="#aac7d6" stroke="#e8fbff" />
               <path d="M-8 -94H8M-8 -54H8" stroke="#344b64" stroke-width="4" />
               <path d="M-5 -31H5L7 -25H-7Z" fill="#6ba6c1" />
+              </g>
             </g>
 
             <g v-else-if="item.year === 2016">
               <rect x="-25" y="-109" width="50" height="83" rx="8" fill="#08182f" stroke="#8be9ff" stroke-width="2" />
               <rect x="-20" y="-101" width="40" height="66" rx="3" fill="#1e615f" />
               <path d="M-20 -87 20 -56M-20 -53 20 -83M-10 -101 7 -35" stroke="#69ad89" opacity=".7" />
-              <g class="creature">
+              <g :key="plays[2016]" class="creature">
                 <path d="M-12 -64Q-19 -80 -12 -83L-5 -73H5L12 -83Q19 -80 12 -64Q16 -54 0 -52Q-16 -54 -12 -64Z" fill="#bcfff0" />
                 <circle cx="-5" cy="-64" r="2" fill="#112940" /><circle cx="5" cy="-64" r="2" fill="#112940" />
                 <path d="M-3 -59Q0 -56 3 -59" fill="none" stroke="#112940" />
@@ -218,25 +384,40 @@ onBeforeUnmount(() => {
               <rect x="-26" y="-106" width="52" height="77" rx="5" fill="#123d66" />
               <path d="M-11 -106H11V-101H-11Z" fill="#08182f" />
               <path d="M-17 -81V-90H-8M8 -90H17V-81M17 -70V-61H8M-8 -61H-17V-70" fill="none" stroke="#75eaff" />
-              <path class="scan" d="M-20 -88H20" stroke="#acfff1" stroke-width="2" />
-              <text class="greeting" y="-44" font-size="8" text-anchor="middle" fill="#efffff">Bonjour, Pio !</text>
+              <g transform="translate(-6 -28) scale(1.2)"><PioMascot /></g>
+              <g :key="plays[2017]">
+                <path class="scan" d="M-20 -88H20" stroke="#acfff1" stroke-width="2" />
+                <g transform="translate(0 -51)" stroke="#bafbf5" fill="none">
+                  <rect x="-4" y="0" width="8" height="6" rx="1" />
+                  <path class="shackle" d="M-3 0V-2a3 3 0 0 1 6 0V0" />
+                </g>
+                <text class="greeting" y="-34" font-size="7.5" text-anchor="middle" fill="#efffff">Bonjour, Pio !</text>
+              </g>
             </g>
 
             <g v-else-if="item.year === 2019">
               <ellipse cy="-63" rx="63" ry="54" fill="none" stroke="#e78b52" stroke-opacity=".48" stroke-dasharray="3 7" />
-              <circle cy="-63" r="38" fill="#080a18" />
+              <g :key="plays[2019]">
+                <circle v-for="dot in 8" :key="dot" class="observatory" cx="0" cy="-114" r="3"
+                  :transform="`rotate(${(dot - 1) * 45} 0 -63)`"
+                  :style="{ animationDelay: (dot - 1) * 55 + 'ms' }" />
+                <g class="ring">
+                  <circle cy="-63" r="38" fill="#080a18" />
               <circle class="black-hole" cy="-63" r="37" fill="none" stroke="url(#p2-ring)" stroke-width="9" />
               <path d="M-36 -60A37 37 0 0 0 35 -50" stroke="#fff0bc" stroke-width="3" fill="none" />
+                </g>
+              </g>
             </g>
 
             <g v-else-if="item.year === 2020 || item.year === 2021">
-              <path v-if="item.year === 2020" d="M-61 -24H211" stroke="#66849c" stroke-width="8" />
-              <path v-if="item.year === 2020" d="M-61 -24H211" stroke="#e6bb72" stroke-dasharray="9 7" />
+              <path v-if="item.year === 2020" d="M-61 -24H211" pointer-events="none" stroke="#66849c" stroke-width="8" />
+              <path v-if="item.year === 2020" d="M-61 -24H211" pointer-events="none" stroke="#e6bb72" stroke-dasharray="9 7" />
               <g v-if="item.year === 2020">
                 <g v-for="(height, index) in [46, 61, 43]" :key="index" :transform="`translate(${index * 29 - 42} -31)`">
                   <rect :y="-height" width="26" :height="height" fill="#274561" stroke="#79a1ba" />
                   <path :d="`M0 ${-height}l13 -9 13 9Z`" fill="#44647d" />
-                  <path class="windows" :style="{ animationDelay: index * .2 + 's' }" :d="`M5 ${-height + 9}h6v9H5Zm10 0h6v9h-6ZM5 ${-height + 25}h6v9H5Zm10 0h6v9h-6Z`" />
+                  <rect v-for="pane in 4" :key="pane" class="window" :class="{ lit: windows >= index * 4 + pane }"
+                    :x="5 + (pane - 1) % 2 * 10" :y="-height + 9 + Math.floor((pane - 1) / 2) * 16" width="6" height="9" />
                 </g>
               </g>
               <g v-else>
@@ -244,7 +425,10 @@ onBeforeUnmount(() => {
                 <path d="M-46 -73H47L38 -64H-49Z" fill="#9ad7e6" />
                 <text x="0" y="-76" font-size="8" fill="#eaffff" text-anchor="middle">VACCINATION</text>
                 <path d="M-13 -32V-60H13V-32Z" fill="#ccffe9" />
-                <path class="doors" d="M-13 -32V-60H13V-32ZM0 -60V-32" fill="#15344c" stroke="#77b5c8" />
+                <g :key="plays[2021]" fill="#15344c" stroke="#77b5c8">
+                  <path class="door left" d="M-13 -32V-60H0V-32Z" />
+                  <path class="door right" d="M0 -32V-60H13V-32Z" />
+                </g>
                 <path d="M-33 -49H-21M-27 -55V-43" stroke="#a5ffde" stroke-width="3" />
               </g>
             </g>
@@ -254,57 +438,72 @@ onBeforeUnmount(() => {
               <ellipse cy="-65" rx="19" ry="38" fill="none" stroke="#7ee3ec" opacity=".5" />
               <path d="M-34 -80Q0 -66 34 -80M-34 -51Q0 -65 34 -51M-38 -65H38" stroke="#7ee3ec" opacity=".5" fill="none" />
               <path d="M-31 -81 -20 -84 -14 -76 -4 -73 -9 -63 -20 -62 -22 -54 -31 -66ZM-14 -59 -3 -59 5 -51 1 -40 -8 -34 -12 -47ZM5 -84 19 -91 32 -80 29 -69 17 -71 13 -59 6 -51 -1 -63 6 -70Z" fill="#65c7ae" />
+              <g :key="plays[2022]">
               <g class="earth-lights" fill="#f3ffc1">
                 <circle cx="-23" cy="-76" r="2" /><circle cx="-14" cy="-67" r="2" /><circle cx="-6" cy="-51" r="2" />
                 <circle cx="9" cy="-79" r="2" /><circle cx="13" cy="-73" r="2" /><circle cx="23" cy="-78" r="2" />
+                <circle v-for="dot in 20" :key="dot" :cx="(dot % 5 - 2) * 9 + dot % 3" :cy="-81 + Math.floor(dot / 5) * 10 + dot % 4" r="1.3" />
+              </g>
               </g>
             </g>
 
+            </g>
+            <text v-if="item.year === 2022" class="population" y="-113" text-anchor="middle">8 000 000 000</text>
             <text class="year" x="-4" y="2" text-anchor="middle">{{ item.year }}</text>
           </g>
 
           <circle v-if="destination" :cx="destination.x" :cy="destination.y" r="8" class="target" />
-          <g :transform="`translate(${position.x} ${position.y})`">
+          <g class="pio" pointer-events="none" :transform="`translate(${position.x} ${position.y})`">
             <ellipse :rx="14 * scale" :ry="4 * scale" fill="#020b1d" opacity=".8" />
-            <g :transform="`scale(${scale * facing} ${scale})`">
+            <g :transform="`scale(${(tour?.scale ?? scale) * facing} ${tour?.scale ?? scale})`">
               <g :class="{ waddling: walking }">
-                <ellipse cx="-6" cy="-2" rx="6" ry="2.8" fill="#ffb751" />
-                <ellipse cx="9" cy="-2" rx="6" ry="2.8" fill="#ffb751" />
-                <path d="M-13 -12Q-15 -25 -8 -32Q-1 -39 8 -34Q17 -30 16 -18Q17 -4 5 -3Q-9 -1 -13 -12Z" fill="#0b1325" stroke="#7296ac" />
-                <ellipse cx="4" cy="-15" rx="10" ry="11" fill="#eefaff" />
-                <path d="M2 -32Q14 -34 15 -24Q5 -21 0 -25Q-2 -29 2 -32Z" fill="#eefaff" />
-                <circle cx="10" cy="-28" r="2" fill="#0a1626" />
-                <path d="M13 -27 22 -24 14 -21Z" fill="#ffba58" />
-                <path d="M-10 -20Q0 -16 13 -21L13 -15Q2 -11 -9 -15L-11 -8 -18 -11 -15 -19Z" fill="#ff4c59" />
-                <path d="M-8 -17Q1 -14 10 -17" fill="none" stroke="#ff98a0" />
+                <PioMascot />
               </g>
             </g>
           </g>
         </svg>
       </div>
 
-      <section class="guide" aria-label="Objet à proximité">
+      <section v-if="!tour || current" class="guide" aria-label="Objet à explorer">
         <div aria-live="polite">
-          <template v-if="nearby">
-            <h2><span>{{ nearby.year }}</span> {{ nearby.title }}</h2>
-            <p>{{ nearby.question }}</p>
+          <template v-if="current">
+            <h2 v-if="!tour"><span>{{ current.year }}</span> {{ current.title }}</h2>
+            <p v-if="!tour">{{ current.question }}</p>
+            <p v-if="current.year === 2016 && creatureFound">Créature découverte !</p>
+            <p v-if="current.year === 2017 && plays[2017]" :key="plays[2017]" class="face-message">Bonjour, Pio !</p>
+            <p v-if="current.year === 2020 && windows">{{ windows }} / 12 fenêtres allumées</p>
+            <div v-if="current.year === 2022 && plays[2022]" :key="plays[2022]" class="earth-message">
+              <strong>8 000 000 000</strong>
+              <p>Et toi, tu fais partie de cette histoire.</p>
+            </div>
           </template>
-          <p v-else>Approchez Pio d’un objet pour l’explorer.</p>
+          <p v-else>Approchez Pio d’un objet ou choisissez une année.</p>
         </div>
-        <button v-if="nearby" type="button" @click="explore">Explorer <kbd>E</kbd></button>
+        <div v-if="current" class="actions">
+          <button type="button" @click="runAction(current)">{{ lookingForCreature ? 'Découvrir la créature' : current.action }} <kbd v-if="!tour">E</kbd></button>
+          <button v-if="!tour" type="button" @click="readStory(current)">Lire l’histoire</button>
+        </div>
       </section>
-      <p class="controls"><span>Flèches ou ZQSD pour marcher · </span>Cliquez ou touchez le sol pour rejoindre un objet.</p>
+      <nav class="years" aria-label="Aller à un objet par année">
+        <button v-for="item in exhibits" :key="item.year" type="button"
+          :aria-label="`${item.year} · ${item.title}`" :aria-pressed="current?.year === item.year"
+          @click="select(item)">{{ item.year }}</button>
+      </nav>
+      <footer class="controls">
+        <p><span>Flèches ou ZQSD · Maj pour courir · </span>Cliquez ou touchez le sol pour marcher.</p>
+        <label><input v-model="animations" type="checkbox"> Animations</label>
+      </footer>
 
-      <dialog ref="dialog" aria-labelledby="p2-notice-title" @close="notice = undefined">
-        <div v-if="notice" class="notice">
-          <span class="notice-year">{{ notice.year }}</span>
-          <h2 id="p2-notice-title">{{ notice.title }}</h2>
-          <p>{{ notice.note }}</p>
-          <form method="dialog"><button autofocus>Fermer <kbd>Échap</kbd></button></form>
-        </div>
-      </dialog>
+      <VisitNotice v-if="!tour && notice" :event="notice" :art-id="artId(notice)"
+        :can-previous="exhibits.indexOf(notice) > 0" :can-next="exhibits.indexOf(notice) < exhibits.length - 1"
+        :motion="animations" @close="notice = undefined" @replay="play(notice)"
+        @step="delta => readStory(exhibits[exhibits.indexOf(notice!) + delta]!)">
+        <p v-if="notice === lastExhibit && futureSalon">
+          <NuxtLink class="continue-link" :to="futureSalon.path" :prefetch="false">Continuer vers le futur →</NuxtLink>
+        </p>
+      </VisitNotice>
     </article>
-  </main>
+  </component>
 </template>
 
 <style scoped>
@@ -312,6 +511,9 @@ onBeforeUnmount(() => {
   --night: #020b1d;
   --cyan: #2fd0ff;
   --ice: #8be9ff;
+  --text-main: #e8fbff;
+  --text-body: #c6e6f4;
+  --text-muted: #b6d6e8;
   --cut: polygon(17px 0, calc(100% - 17px) 0, 100% 17px, 100% calc(100% - 17px), calc(100% - 17px) 100%, 17px 100%, 0 calc(100% - 17px), 0 17px);
   display: grid;
   place-items: center;
@@ -329,8 +531,12 @@ onBeforeUnmount(() => {
 .salon { width: min(100%, 1060px); }
 header { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin: 0 0 16px; }
 h1 { margin: 0; font-size: clamp(1.45rem, 3.2vw, 2.45rem); line-height: 1.12; text-shadow: 0 0 18px #2fd0ff65; }
-h1 span, header p, h2 span, .notice-year { color: var(--ice); }
+h1 span, header p, h2 span { color: var(--ice); }
+.header-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 header p { margin: 0; white-space: nowrap; font-size: .85rem; }
+.room-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.room-links a { padding: 2px 8px; border: 1px solid #3abce766; color: var(--ice); background: #07162b; font-size: .78rem; text-decoration: none; }
+.room-links a:hover, .room-links a:focus-visible { border-color: var(--cyan); background: #113850; }
 .frame, .guide { position: relative; isolation: isolate; filter: drop-shadow(0 0 12px #2fd0ff4d); }
 .frame::before, .frame::after, .guide::before, .guide::after {
   content: '';
@@ -345,28 +551,89 @@ header p { margin: 0; white-space: nowrap; font-size: .85rem; }
 .cyan-glow { filter: drop-shadow(0 0 5px #2fd0ffc0); }
 .year { fill: #b6e4f6; font-size: 15px; font-weight: 600; }
 .active .year, .seen .year { fill: #fff; filter: drop-shadow(0 0 4px var(--cyan)); }
-.active .pedestal-light { stroke: #b6fbff; filter: drop-shadow(0 0 4px var(--cyan)); }
-.black-hole { filter: drop-shadow(0 0 12px #ff692e); }
+
+.black-hole { filter: drop-shadow(0 0 12px #fb923c); }
 .target { fill: #8be9ff29; stroke: var(--ice); stroke-dasharray: 3 3; }
 .waddling { animation: waddle .25s ease-in-out infinite alternate; }
 @keyframes waddle { to { transform: translateY(-2px) rotate(4deg); } }
-.creature, .greeting, .scan { opacity: 0; }
-.active .creature, .seen .creature { opacity: 1; animation: reveal .6s both; }
-.active .greeting, .seen .greeting { opacity: 1; animation: reveal .35s .7s both; }
-.active .scan, .seen .scan { animation: scan 1s both; }
+.exhibit { cursor: pointer; }
+.years { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin: 12px 0 0; }
+.years button { padding: 8px 0; border-color: #3abce766; background: #07162b; color: var(--text-body); font-size: clamp(.72rem, 2.4vw, 1rem); }
+.years button:hover { background: #113850; color: #f0fcff; border-color: var(--cyan); }
+.years button[aria-pressed="true"] { background: #1a5270; color: #fff; border-color: var(--ice); }
+.years button:focus-visible, .years button[aria-pressed="true"]:focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; }
+.scene > g:nth-of-type(1) .pedestal-light { stroke: #fb923c; }
+.scene > g:nth-of-type(1) .landing-legs { fill: #fbbf24; stroke: #fbbf24; }
+.scene > g:nth-of-type(1) .rocket-display > ellipse { stroke: #fb923c; }
+.scene > g:nth-of-type(2) .pedestal-light { stroke: #6ee7b7; }
+.scene > g:nth-of-type(2) rect:nth-of-type(2) { fill: #16866c; stroke: #6ee7b7; }
+.scene > g:nth-of-type(2) .creature > path:first-child { fill: #6ee7b7; }
+.scene > g:nth-of-type(3) .pedestal-light { stroke: #38bdf8; }
+.scene > g:nth-of-type(3) rect { stroke: #38bdf8; }
+.scene > g:nth-of-type(3) rect:nth-of-type(2) { fill: #164f83; }
+.scene > g:nth-of-type(3) .scan { stroke: #8be9ff; }
+.scene > g:nth-of-type(4) .pedestal-light { stroke: #fb923c; }
+.scene > g:nth-of-type(4) .black-hole { stroke: #fb923c; }
+.scene > g:nth-of-type(4) .ring > path { stroke: #fbbf24; }
+.scene > g:nth-of-type(4) .black-hole ~ ellipse { stroke: #fb923c; opacity: .72; }
+.scene > g:nth-of-type(4) .observatory { fill: #fb923c; }
+.scene > g:nth-of-type(5) .pedestal-light { stroke: #818cf8; }
+.scene > g:nth-of-type(5) > g > g > g > rect:first-of-type { fill: #424a9b; stroke: #818cf8; }
+.scene > g:nth-of-type(5) > g > g > g > g > rect:not(.window) { fill: #34366f; stroke: #818cf8; }
+.scene > g:nth-of-type(5) > g > g > g > g > path:first-of-type { fill: #424a9b; stroke: #a5b4fc; }
+.scene > g:nth-of-type(5) .window.lit { fill: #fbbf24; }
+.scene > g:nth-of-type(6) .pedestal-light { stroke: #6ee7b7; }
+.scene > g:nth-of-type(6) > g > g > path:first-of-type { fill: #176b70; stroke: #6ee7b7; }
+.scene > g:nth-of-type(6) > g > g > path:nth-of-type(2) { fill: #2fd0ff; }
+.scene > g:nth-of-type(6) .door { fill: #6ee7b7; stroke: #2fd0ff; }
+.scene > g:nth-of-type(7) .pedestal-light { stroke: #38bdf8; }
+.scene > g:nth-of-type(7) .earth { stroke: #38bdf8; }
+.scene > g:nth-of-type(7) > g > g > path:nth-of-type(2) { fill: #6ee7b7; }
+.scene > g:nth-of-type(7) .earth-lights { fill: #fbbf24; }
+.scene > .active .pedestal-light { stroke: #b6fbff; stroke-width: 3; filter: drop-shadow(0 0 5px var(--cyan)); }
+.scene > g:nth-of-type(1):not(.active) .year { fill: #fb923c; }
+.scene > g:nth-of-type(2):not(.active) .year { fill: #6ee7b7; }
+.scene > g:nth-of-type(3):not(.active) .year { fill: #38bdf8; }
+.scene > g:nth-of-type(4):not(.active) .year { fill: #fb923c; }
+.scene > g:nth-of-type(5):not(.active) .year { fill: #a5b4fc; }
+.scene > g:nth-of-type(6):not(.active) .year { fill: #6ee7b7; }
+.scene > g:nth-of-type(7):not(.active) .year { fill: #38bdf8; }
+.creature, .greeting, .scan, .ring, .population { opacity: 0; }
+.rocket { transform: translateY(-17px); }
+.landing-legs { transform: scaleX(.24); }
+.played .rocket { transform: none; animation: landing .65s ease-out both; }
+.played .landing-legs { transform: none; animation: legs .24s .31s both; }
+@keyframes landing { from { transform: translateY(-50px); } }
+@keyframes legs { from { transform: scaleX(.24); } }
+.played .creature { opacity: 1; animation: peek .35s ease-out both; }
+.hidden-creature { cursor: pointer; }
+.hidden-creature.found { filter: drop-shadow(0 0 6px #6ee7b7); }
+@keyframes peek { from { transform: translate(-13px, 10px); opacity: 0; } }
+.played .scan { opacity: 1; animation: scan .58s both; }
+.played .greeting { opacity: 1; animation: reveal .25s .3s both; }
+.face-message { animation: reveal .3s both; }
 @keyframes reveal { from { opacity: 0; } }
 @keyframes scan {
-  0% { opacity: 0; }
-  20%, 72% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(28px); }
+  0% { transform: translateY(-24px); opacity: 0; }
+  20%, 80% { opacity: 1; }
+  100% { transform: translateY(28px); opacity: 0; }
 }
-.windows { fill: #183044; transition: fill .45s; }
-.active .windows, .seen .windows { fill: #ffd887; filter: drop-shadow(0 0 4px #ffbf60); animation: reveal .55s both; }
-.doors { transition: transform .5s; }
-.active .doors, .seen .doors { transform: scaleX(.24); }
-.earth-lights { opacity: .16; transition: opacity .55s; }
-.active .earth-lights, .seen .earth-lights { opacity: 1; filter: drop-shadow(0 0 4px #e6ff83); }
-.active .earth, .seen .earth { filter: drop-shadow(0 0 9px #55dbff); }
+.observatory { fill: #375875; }
+.played .observatory { fill: #abf7ff; animation: observatory .18s both; }
+@keyframes observatory { from { fill: #375875; } }
+.played .ring { opacity: 1; animation: reveal .35s .44s both; }
+.window { fill: #183044; transition: fill .2s; }
+.window.lit { fill: #ffd887; }
+.played .door.left { transform: translateX(-11px); animation: open-door .45s both; }
+.played .door.right { transform: translateX(11px); animation: open-door .45s both; }
+@keyframes open-door { from { transform: none; } }
+.earth-lights { opacity: var(--earth-lights, .16); }
+.played .earth-lights { opacity: 1; animation: reveal .3s both; }
+.played .earth { filter: drop-shadow(0 0 7px #38bdf8); }
+.population { font-size: 15px; fill: #d7fbff; }
+.played .population, .earth-message strong { opacity: 1; animation: reveal .25s .25s both; }
+.earth-message p { animation: reveal .25s .65s both; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .guide {
   display: flex;
   gap: 12px;
@@ -379,8 +646,8 @@ header p { margin: 0; white-space: nowrap; font-size: .85rem; }
 }
 h2 { margin: 0 0 6px; font-size: clamp(1rem, 2vw, 1.35rem); }
 h2 span { margin-right: .4em; }
-.guide p, .notice p { margin: 0; line-height: 1.45; color: #c6e6f4; }
-button {
+.guide p { margin: 0; line-height: 1.5; color: var(--text-body); }
+button, .continue-link {
   border: 1px solid var(--ice);
   border-radius: 0;
   background: #113850;
@@ -389,25 +656,20 @@ button {
   padding: 9px 13px;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease;
 }
-button:hover, button:focus-visible { background: #1a5270; outline: 2px solid var(--cyan); outline-offset: 3px; }
+button:hover, .continue-link:hover { background: #1a5270; }
+button:focus-visible, .continue-link:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.continue-link { display: inline-block; font-size: .88rem; text-decoration: none; }
 kbd { margin-left: .3em; font: inherit; font-size: .75em; color: var(--ice); }
-.controls { margin: 12px 0 0; color: #b6d6e8; font-size: .85rem; text-align: center; }
-dialog {
-  width: min(410px, calc(100% - 32px));
-  box-sizing: border-box;
-  clip-path: var(--cut);
-  border: 0;
-  padding: 1px;
-  color: inherit;
-  background: var(--cyan);
-}
-dialog::backdrop { background: #010818bf; }
-.notice { clip-path: var(--cut); background: #091d35; padding: 22px; }
-.notice-year { display: block; margin-bottom: 8px; }
-.notice form { margin-top: 18px; }
+.controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 12px 0 0; color: var(--text-muted); font-size: .85rem; }
+.controls p { margin: 0; }
+.controls label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.controls input { accent-color: var(--cyan); }
+.no-motion *, .no-motion *::before, .no-motion *::after { animation: none !important; transition: none !important; }
 @media (max-width: 650px) {
   header { align-items: start; flex-direction: column; }
+  .header-meta { align-items: start; }
   h1 span:first-child { display: block; margin-bottom: 4px; font-size: .75em; }
   .separator { display: none; }
   .guide { flex-wrap: wrap; padding: 14px; }
@@ -415,8 +677,6 @@ dialog::backdrop { background: #010818bf; }
 }
 @media (pointer: coarse) { .controls span, kbd { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .waddling, .active .creature, .seen .creature, .active .greeting, .seen .greeting,
-  .active .scan, .seen .scan, .active .windows, .seen .windows { animation: none; }
-  .windows, .doors, .earth-lights { transition: none; }
+  .salon *, .salon *::before, .salon *::after { animation: none !important; transition: none !important; }
 }
 </style>

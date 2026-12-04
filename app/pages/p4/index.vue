@@ -1,5 +1,15 @@
 <script setup lang="ts">
-useHead({
+import { salonNavigation } from '~/utils/salons'
+import { p4Exhibits as exhibits, exhibitArt, type VisitState } from '~/utils/visit'
+
+const props = defineProps<{ tour?: VisitState }>()
+const emit = defineEmits<{ inspect: [index: number], select: [index: number] }>()
+const focusExhibit = computed(() => props.tour ? exhibits[props.tour.index] : undefined)
+const artId = (item: Exhibit) => exhibitArt('p4', exhibits.indexOf(item))
+
+const roomLinks = salonNavigation('p4')
+
+if (!props.tour) useHead({
   title: 'Salon 2030–2038 · Le Bureau du Futur',
   link: [
     { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
@@ -8,92 +18,7 @@ useHead({
   ],
 })
 
-const exhibits = [
-  {
-    id: 'ai',
-    year: 2030,
-    x: 260,
-    y: 228,
-    badge: 'INTELLIGENCE ARTIFICIELLE',
-    metric: 'Agents autonomes 24/7',
-    title: 'Explosion de l’IA',
-    question: 'Que se passe-t-il quand des essaims d’IA autonomes accélèrent la recherche ?',
-    note: 'En 2030, les modèles multimodaux et agents autonomes franchissent un seuil critique : ils conçoivent des logiciels complets, pilotent des simulations scientifiques en continu et tournent localement sur des puces basse consommation.',
-    impact: 'Compression de plusieurs décennies de R&D en quelques années seulement, orientant le rôle humain vers la supervision stratégique et la création.',
-  },
-  {
-    id: 'quantum',
-    year: 2031,
-    x: 455,
-    y: 228,
-    badge: 'INFORMATIQUE QUANTIQUE',
-    metric: '> 1 000 000 Qubits',
-    title: 'PC quantique',
-    question: 'Comment refroidir et stabiliser des milliers de qubits logiques ?',
-    note: 'Grâce à la correction d’erreurs quantiques à grande échelle, les cryostats dépassent le million de qubits physiques. Ils résolvent en quelques minutes des simulations moléculaires impossibles pour les supercalculateurs classiques.',
-    impact: 'Migration mondiale obligatoire vers la cryptographie post-quantique (PQC) et découverte accélérée de nouveaux matériaux supraconducteurs.',
-  },
-  {
-    id: 'cancer',
-    year: 2033,
-    x: 650,
-    y: 228,
-    badge: 'MÉDECINE & BIOTECH',
-    metric: 'Vaccin ARNm en 48h',
-    title: 'Guérison du cancer',
-    question: 'Comment l’IA et l’ARNm ciblent-ils uniquement les cellules tumorales ?',
-    note: 'La combinaison du séquençage génomique instantané, des vaccins thérapeutiques à ARNm sur mesure conçus en 48 heures et des nanorobots ciblés permet d’éliminer les tumeurs sans détruire les tissus sains.',
-    impact: 'Fin des chimiothérapies lourdes généralisées et hausse historique de l’espérance de vie en bonne santé.',
-  },
-  {
-    id: 'fusion',
-    year: 2034,
-    x: 520,
-    y: 318,
-    badge: 'ÉNERGIE & CLIMAT',
-    metric: 'Gain net Q > 15 · 0 CO₂',
-    title: '1ère centrale à fusion nucléaire',
-    question: 'Comment reproduire l’énergie des étoiles sur le réseau électrique ?',
-    note: 'Équipé d’aimants supraconducteurs à haute température, le premier réacteur commercial à confinement magnétique injecte de l’électricité nette en continu grâce à la fusion deutérium-tritium.',
-    impact: 'Production d’énergie abondante, pilotable, sans émissions de gaz à effet de serre et sans déchets radioactifs à vie longue.',
-  },
-  {
-    id: 'gov-ai',
-    year: 2035,
-    x: 195,
-    y: 385,
-    badge: 'GOUVERNANCE & SOCIÉTÉ',
-    metric: '100 % Auditable & Open-Source',
-    title: '1er pays avec une IA au gouvernement',
-    question: 'Une intelligence artificielle auditée peut-elle piloter un ministère ?',
-    note: 'Un État pionnier intègre officiellement une IA souveraine au sein de son gouvernement pour simuler l’impact budgétaire, écologique et social de chaque projet de loi avant son vote.',
-    impact: 'Transparence algorithmique totale contrôlée par des assemblées citoyennes, réduisant drastiquement les gaspillages publics.',
-  },
-  {
-    id: 'mars',
-    year: 2036,
-    x: 365,
-    y: 385,
-    badge: 'EXPLORATION SPATIALE',
-    metric: 'Base Arcadia Planitia',
-    title: '1ère mission vers Mars avec sa base',
-    question: 'Comment survivre et produire son carburant sur la planète rouge ?',
-    note: 'Après six mois de transit, un équipage international installe les premiers dômes pressurisés imprimés en 3D à partir du régolithe martien et produit localement oxygène et méthane grâce à la glace souterraine.',
-    impact: 'L’humanité devient une espèce multiplanétaire et valide les technologies de recyclage en circuit fermé.',
-  },
-  {
-    id: 'y2k38',
-    year: 2038,
-    x: 720,
-    y: 362,
-    badge: 'SYSTÈMES CRITIQUES 32-BITS',
-    metric: '19 Janv. 2038 · 03:14:07 UTC',
-    title: 'Bug de l’an 2038 (PC 32-bits)',
-    question: 'Pourquoi les systèmes 32-bits reviennent-ils brutalement en 1901 ?',
-    note: 'Le 19 janvier 2038 à 03:14:07 UTC, le compteur de temps Unix stocké sur un entier signé de 32 bits atteint 2 147 483 647 secondes et bascule en négatif (-2 147 483 648), renvoyant les machines non patchées au 13 décembre 1901.',
-    impact: 'Remplacement critique des anciens équipements embarqués 32-bits (automates, routeurs, avionique) au profit d’horloges 64-bits.',
-  },
-]
+
 
 type Point = { x: number, y: number }
 type Exhibit = typeof exhibits[number]
@@ -101,8 +26,13 @@ type Exhibit = typeof exhibits[number]
 const position = ref<Point>({ x: 535, y: 426 })
 const destination = ref<Point>()
 const scene = ref<SVGSVGElement>()
-const notice = ref<Exhibit>()
+const notice = shallowRef<Exhibit>()
 const seen = ref<number[]>([])
+function markSeen(index: number) {
+  const item = exhibits[index]
+  if (item && !seen.value.includes(item.year)) seen.value.push(item.year)
+}
+defineExpose({ markSeen })
 const facing = ref(1)
 const walking = ref(false)
 const y2k38Overflow = ref(false)
@@ -203,6 +133,10 @@ function explore() {
 }
 
 function inspectFromClick(exhibit: Exhibit) {
+  if (props.tour) {
+    emit('inspect', exhibits.indexOf(exhibit))
+    return
+  }
   movePioToExhibit(exhibit)
   openExhibit(exhibit)
 }
@@ -221,6 +155,14 @@ function clearMovement() {
 }
 
 function keyDown(event: KeyboardEvent) {
+  if (event.defaultPrevented || (props.tour && (!props.tour.active || props.tour.reading))) return
+  if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select')) return
+  if (props.tour && ['e', 'Enter'].includes(event.key) && !event.repeat && focusExhibit.value
+    && (event.key !== 'Enter' || !(event.target instanceof Element && event.target.closest('button, a, [role="button"]')))) {
+    event.preventDefault()
+    emit('inspect', props.tour.index)
+    return
+  }
   if (event.altKey || event.ctrlKey || event.metaKey) return
 
   if (notice.value) {
@@ -238,7 +180,7 @@ function keyDown(event: KeyboardEvent) {
   }
 
   const key = event.key.toLowerCase()
-  if (key === 'e' && !event.repeat && nearby.value) {
+  if (!props.tour && key === 'e' && !event.repeat && nearby.value) {
     event.preventDefault()
     explore()
   } else if (Object.hasOwn(directions, key)) {
@@ -247,6 +189,10 @@ function keyDown(event: KeyboardEvent) {
     held.add(key)
   }
 }
+
+watch(() => [props.tour?.active, props.tour?.reading], ([active, reading]) => {
+  if (active === false || reading) clearMovement()
+})
 
 function keyUp(event: KeyboardEvent) {
   held.delete(event.key.toLowerCase())
@@ -269,16 +215,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="stage">
+  <component :is="tour ? 'section' : 'main'" class="stage" :class="{ embedded: tour }">
     <article class="salon">
-      <header>
+      <header v-if="!tour">
         <h1><span>Salon 2030–2038</span><span class="separator"> · </span>Le Bureau du Futur</h1>
         <div class="header-meta">
           <p>{{ seen.length }} / 7 prédictions explorées</p>
-          <nav class="room-links" aria-label="Navigation des salles">
-            <NuxtLink to="/p3" :prefetch="false">← P3</NuxtLink>
-            <NuxtLink to="/" :prefetch="false">Accueil</NuxtLink>
-            <NuxtLink to="/p5" :prefetch="false">P5 →</NuxtLink>
+          <nav class="room-links" aria-label="Navigation des salons">
+            <span class="nav-placeholder" aria-hidden="true"></span>
+            <NuxtLink to="/experience" :prefetch="false">Retour aux portes</NuxtLink>
+            <NuxtLink v-if="roomLinks.next" :to="roomLinks.next.path" :prefetch="false">Salon suivant →</NuxtLink>
           </nav>
         </div>
       </header>
@@ -363,10 +309,10 @@ onBeforeUnmount(() => {
           <!-- Les 7 Socles Cliquables (2030 - 2038) -->
           <g
             v-for="item in exhibits"
-            :key="item.year"
+            :key="artId(item)"
             :transform="`translate(${item.x} ${item.y})`"
             class="exhibit-group"
-            :class="{ active: nearby?.year === item.year || notice?.year === item.year, seen: seen.includes(item.year) }"
+            :class="{ active: (tour ? focusExhibit === item : nearby === item || notice === item), seen: seen.includes(item.year) }"
             role="button"
             tabindex="0"
             :aria-label="`${item.year} : ${item.title}. Cliquer pour afficher la prédiction.`"
@@ -377,6 +323,7 @@ onBeforeUnmount(() => {
             <use href="#p4-plinth" />
             <path class="pedestal-light" d="M-46 -14H37" stroke="#4292ae" stroke-width="2" />
 
+            <g :id="artId(item)">
             <!-- 2030 : Explosion de l'IA -->
             <g v-if="item.id === 'ai'">
               <ellipse cy="-26" rx="22" ry="6" fill="#164e63" stroke="#38bdf8" />
@@ -442,6 +389,7 @@ onBeforeUnmount(() => {
               <path d="M-12 -52L-18 -34H18L12 -52Z" fill="#475569" stroke="#fb7185" />
             </g>
 
+            </g>
             <text class="year" x="-4" y="2" text-anchor="middle">{{ item.year }}</text>
           </g>
 
@@ -451,63 +399,9 @@ onBeforeUnmount(() => {
           <!-- Pingouin Low-Poly Couronné -->
           <g :transform="`translate(${position.x} ${position.y})`" style="pointer-events: none;">
             <ellipse :rx="15 * scale" :ry="4.5 * scale" fill="#020b1d" opacity=".8" />
-            <g :transform="`scale(${scale * facing} ${scale})`">
+            <g :transform="`scale(${(tour?.scale ?? scale) * facing} ${tour?.scale ?? scale})`">
               <g :class="{ waddling: walking }">
-                <g
-                  transform="scale(0.028) translate(-615 -3377)"
-                  fill-rule="evenodd"
-                  clip-rule="evenodd"
-                  stroke-linejoin="round"
-                  stroke-miterlimit="2"
-                >
-                  <g id="BDE">
-                    <g id="Penguin">
-                      <path d="M109.746,3260.899l230.723,-0.83l-78.39,-158.365l-152.332,159.194Z" style="fill:#073f4c;" />
-                      <path d="M397.943,3376.177l155.077,-118.023l-49.405,-341.719l-105.672,459.742Z" style="fill:#2c808b;" />
-                      <path d="M904.345,1966.759l189.386,57.639l-193.503,83.714l-86.459,-64.501l90.576,-76.852" style="fill:#b9a163;" />
-                      <path d="M775.343,1850.108l129.002,116.651l-90.576,76.852l-38.426,-193.503" style="fill:#256068;" />
-                      <path d="M628.5,1950.291l146.843,-100.183l38.426,193.503l-185.269,-93.321" style="fill:#0a3f4d;" />
-                      <path d="M565.371,1852.853l209.972,-2.745l-146.843,100.183l-188.014,27.447l124.885,-124.885Z" style="fill:#235d68;" />
-                      <path d="M628.5,1950.291l15.096,299.175l170.173,-205.855l-185.269,-93.321" style="fill:#86adb2;" />
-                      <path d="M643.596,2249.466l170.173,-205.855l86.459,64.501l-256.632,141.354" style="fill:#30808b;" />
-                      <path d="M643.596,2249.466l211.344,15.096l45.288,-156.45l-256.632,141.354" style="fill:#215f68;" />
-                      <path d="M643.596,2249.466l211.344,15.096l-34.309,356.815l-177.035,-371.911" style="fill:#2e808b;" />
-                      <path d="M1001.783,2846.445l156.45,146.843l-28.82,-231.93l-274.473,-496.796l146.843,581.883Z" style="fill:#073f4c;" />
-                      <path d="M1001.783,2846.445l-101.555,380.145l-142.726,-120.768l244.281,-259.377Z" style="fill:#2d7f8b;" />
-                      <path d="M900.228,3226.59l170.173,109.789l-304.665,-1.372l134.492,-108.417" style="fill:#235f69;" />
-                      <path d="M900.228,3226.59l-186.534,44.23l52.042,64.187l134.492,-108.417" style="fill:#0b3f4d;" />
-                      <path d="M633.989,3289.719l76.852,86.459l-312.899,0l155.077,-118.023l80.97,31.564" style="fill:#215e69;" />
-                      <path d="M553.02,3258.154l204.482,-152.332l-123.513,183.897l-80.97,-31.564" style="fill:#2f7f8a;" />
-                      <path d="M900.228,3226.59l-142.726,-120.768l-123.513,183.897l266.239,-63.129" style="fill:#86afb4;" />
-                      <path d="M399.315,3376.177l153.705,-118.023" style="fill:none;" />
-                      <path d="M553.02,3258.154l204.482,-152.332l-253.887,-189.386l49.405,341.719" style="fill:#85b1b4;" />
-                      <path d="M854.94,2264.562l-34.309,356.815l181.152,225.068l-146.843,-581.883" style="fill:#1f5e67;" />
-                      <path d="M820.631,2621.377l181.152,225.068l-244.281,259.377l63.129,-484.445" style="fill:#89b0b5;" />
-                      <path d="M757.502,3105.822l63.129,-484.445l-317.016,295.058l253.887,189.386Z" style="fill:#2e808c;" />
-                      <path d="M820.631,2621.377l-177.035,-371.911l-139.981,666.969l317.016,-295.058Z" style="fill:#86afb3;" />
-                      <path d="M520.083,2080.665l108.417,-130.375l15.096,299.175l-123.513,-168.801" style="fill:#2f808b;" />
-                      <path d="M520.083,2080.665l108.417,-130.375l-188.014,27.447l79.597,102.927" style="fill:#093e4c;" />
-                      <path d="M440.486,1977.738l79.597,102.927l-189.386,281.335l109.789,-384.262Z" style="fill:#225e68;" />
-                      <path d="M520.083,2080.665l123.513,168.801l-312.899,112.534l189.386,-281.335" style="fill:#08404d;" />
-                      <path d="M643.596,2249.466l-381.517,605.213l68.618,-492.679l312.899,-112.534" style="fill:#176a7a;" />
-                      <path d="M262.078,2854.679l381.517,-605.213l-139.981,666.969l-241.536,185.269l0,-247.026" style="fill:#08404d;" />
-                      <path d="M262.078,3101.705l241.536,-185.269l-105.672,459.742l-135.864,-274.473" style="fill:#205f68;" />
-                      <path d="M71.32,2994.66l190.759,-139.981l68.618,-492.679l-190.759,395.241l-68.618,237.419Z" style="fill:#094351;" />
-                    </g>
-                    <g>
-                      <path d="M812.87,1858.725l-201.067,100.533l-83.299,-278.621l153.689,120.64l78.974,-120.64l51.703,178.088" style="fill:#b9a461;" />
-                      <path d="M611.803,1959.259l-83.299,-278.621l-49.352,219.379l132.651,59.242" style="fill:#cdb77e;" />
-                      <path d="M425.098,2019.579l186.705,-60.32l-295.856,-132.13l109.151,192.45" style="fill:#bba461;" />
-                    </g>
-                    <g>
-                      <path d="M361.967,2228.424l137.412,47.077l176.565,149.148l-139.2,0l-211.644,-45.578l0,-127.109l36.866,-23.539" style="fill:#bfaa6c;" />
-                      <path d="M500.523,2276.468l168.34,-0l7.081,148.182l-175.422,-148.182" style="fill:#a4904b;" />
-                      <path d="M675.945,2424.65l47.077,0l-54.159,-148.182l7.081,148.182" style="fill:#957d41;" />
-                      <path d="M664.209,2263.732l157.92,-40.016l63.31,153.001l25.893,371.911l-21.185,0l-2.354,-70.616l-30.6,2.354l-4.708,77.678l-25.893,0l-7.062,-72.97l-23.539,2.354l-2.354,82.385l-25.893,0l0,-80.031l-32.954,0l-4.708,80.031l-23.539,0l0,-84.739l16.477,-260.425l-58.813,-160.917Z" style="fill:#baa566;" />
-                      <path d="M861.9,2228.424l-34.224,8.698l57.763,139.596l23.539,-18.831l-47.077,-129.463Z" style="fill:#948041;" />
-                    </g>
-                  </g>
-                </g>
+                <PioMascot />
               </g>
             </g>
           </g>
@@ -515,7 +409,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Barre d'information inférieure -->
-      <section class="guide" aria-label="Prédiction sélectionnée ou à proximité">
+      <section v-if="!tour" class="guide" aria-label="Prédiction sélectionnée ou à proximité">
         <div aria-live="polite">
           <template v-if="nearby">
             <h2><span>{{ nearby.year }}</span> {{ nearby.title }}</h2>
@@ -525,7 +419,7 @@ onBeforeUnmount(() => {
         </div>
         <button v-if="nearby" type="button" @click="explore">Explorer <kbd>E</kbd></button>
       </section>
-      <p class="controls"><span>Flèches ou ZQSD pour marcher · </span>Cliquez sur un objet pour ouvrir sa prédiction ou sur le sol pour déplacer le pingouin.</p>
+      <p v-if="!tour" class="controls"><span>Flèches ou ZQSD pour marcher · </span>Cliquez sur un objet pour ouvrir sa prédiction ou sur le sol pour déplacer le pingouin.</p>
     </article>
 
     <!-- Fenêtre modale holographique sombre -->
@@ -567,22 +461,7 @@ onBeforeUnmount(() => {
           </div>
 
           <!-- Mini-simulateur interactif exclusif pour le Bug de l'an 2038 -->
-          <div v-if="notice.id === 'y2k38'" class="y2k-box">
-            <div class="y2k-title">Simulateur d’horloge système 32-bits</div>
-            <div class="y2k-row">
-              <span>Timestamp Unix (int32) :</span>
-              <code>{{ y2k38Overflow ? '-2 147 483 648' : '2 147 483 647' }}</code>
-            </div>
-            <div class="y2k-row">
-              <span>Date lue par la machine :</span>
-              <code :class="{ 'err-text': y2k38Overflow }">
-                {{ y2k38Overflow ? '13 déc. 1901 · 20:45:52 UTC' : '19 janv. 2038 · 03:14:07 UTC' }}
-              </code>
-            </div>
-            <button type="button" class="y2k-btn" @click="y2k38Overflow = !y2k38Overflow">
-              {{ y2k38Overflow ? '↺ Revenir à 03:14:07 UTC' : '⚡ Ajouter +1 seconde (Simuler le bug)' }}
-            </button>
-          </div>
+          <TimeOverflow v-if="notice.id === 'y2k38'" v-model="y2k38Overflow" />
 
           <div class="modal-actions">
             <button type="button" class="step-btn" @click="stepNotice(-1)">← Précédente</button>
@@ -592,7 +471,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
-  </main>
+  </component>
 </template>
 
 <style scoped>
@@ -1044,55 +923,6 @@ kbd {
 }
 
 /* Simulateur Y2K38 */
-.y2k-box {
-  margin: 14px 0;
-  padding: 12px 14px;
-  background: #030a17;
-  border: 1px solid rgba(251, 113, 133, 0.55);
-}
-
-.y2k-title {
-  font-size: 0.76rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #fda4af;
-  margin-bottom: 8px;
-  font-weight: 700;
-}
-
-.y2k-row {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 0.84rem;
-  margin-bottom: 6px;
-  color: #cbd5e1;
-}
-
-.y2k-row code {
-  color: #6ee7b7;
-  font-family: monospace;
-  font-size: 0.88rem;
-}
-
-.y2k-row code.err-text {
-  color: #fb7185;
-  font-weight: 700;
-}
-
-.y2k-btn {
-  width: 100%;
-  margin-top: 6px;
-  font-size: 0.84rem;
-  border-color: #fb7185;
-  background: #4c1124;
-}
-
-.y2k-btn:hover {
-  background: #701a35;
-}
-
 .modal-actions {
   display: flex;
   justify-content: space-between;

@@ -1,5 +1,15 @@
 <script setup lang="ts">
-useHead({
+import { salonNavigation } from '~/utils/salons'
+import { p1Exhibits as exhibits, exhibitArt, type VisitState } from '~/utils/visit'
+
+const props = defineProps<{ tour?: VisitState }>()
+const emit = defineEmits<{ inspect: [index: number], select: [index: number] }>()
+const focusExhibit = computed(() => props.tour ? exhibits[props.tour.index] : undefined)
+const artId = (item: Exhibit) => exhibitArt('p1', exhibits.indexOf(item))
+
+const roomLinks = salonNavigation('p1')
+
+if (!props.tour) useHead({
   title: 'Salon 2006–2014 · L’ère des ruptures',
   link: [
     { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
@@ -8,104 +18,7 @@ useHead({
   ],
 })
 
-const exhibits = [
-  {
-    id: 'iphone',
-    year: 2007,
-    x: 265,
-    y: 232,
-    badge: 'TECHNOLOGIE',
-    metric: 'Écran capacitif Multi-Touch',
-    title: 'Lancement du premier iPhone par Apple',
-    question: 'Comment un écran tactile sans clavier a-t-il redéfini notre quotidien ?',
-    note: 'Présenté par Steve Jobs en janvier 2007 et commercialisé en juin, le premier iPhone fusionne téléphone, baladeur numérique et navigateur Internet dans une interface entièrement pilotée au doigt.',
-    impact: 'Révolution de l’informatique mobile, explosion de l’économie des applications et naissance de l’ère moderne des smartphones.',
-  },
-  {
-    id: 'crisis',
-    year: 2008,
-    x: 425,
-    y: 232,
-    badge: 'ÉCONOMIE',
-    metric: 'Faillite de Lehman Brothers (15 sept. 2008)',
-    title: 'Crise financière mondiale',
-    question: 'Comment la crise des subprimes a-t-elle paralysé la finance mondiale ?',
-    note: 'L’effondrement de la banque d’investissement américaine Lehman Brothers en septembre 2008 déclenche une panique bancaire planétaire, asséchant le crédit et provoquant une chute historique des bourses.',
-    impact: 'Pire récession économique mondiale depuis 1929, plans de sauvetage massifs des États et durcissement durable des régulations bancaires.',
-  },
-  {
-    id: 'bitcoin',
-    year: 2009,
-    x: 585,
-    y: 232,
-    badge: 'INFORMATIQUE / FINANCE',
-    metric: 'Bloc Genèse · 3 janvier 2009',
-    title: 'Lancement du Bitcoin par Satoshi Nakamoto',
-    question: 'Comment échanger de la valeur sans banque ni autorité centrale ?',
-    note: 'Le 3 janvier 2009, le créateur pseudonyme Satoshi Nakamoto mine le tout premier bloc (« Genesis Block ») du réseau Bitcoin, inaugurant un registre distribué sécurisé par preuve de travail.',
-    impact: 'Création de la première cryptomonnaie décentralisée et de la technologie blockchain, ouvrant la voie à la finance décentralisée (DeFi) et aux actifs numériques.',
-  },
-  {
-    id: 'synthia',
-    year: 2010,
-    x: 745,
-    y: 232,
-    badge: 'BIOLOGIE SYNTHÉTIQUE',
-    metric: 'Synthia · Mycoplasma laboratorium',
-    title: 'Première cellule bactérienne synthétique (Craig Venter)',
-    question: 'Peut-on concevoir le code génétique d’un être vivant sur ordinateur ?',
-    note: 'En mai 2010, l’équipe de Craig Venter synthétise chimiquement l’intégralité du génome d’une bactérie à partir de séquences numériques et l’implante dans une cellule receveuse qui se divise normalement.',
-    impact: 'Création du premier organisme vivant contrôlé par un génome entièrement fabriqué par ordinateur, ouvrant de nouvelles perspectives pour les biocarburants et médicaments.',
-  },
-  {
-    id: 'fukushima',
-    year: 2011,
-    x: 195,
-    y: 368,
-    badge: 'ÉNERGIE / GÉOPOLITIQUE',
-    metric: 'Séisme magnitude 9,1 · 11 mars 2011',
-    title: 'Accident nucléaire de Fukushima',
-    question: 'Quelles leçons énergétiques le monde a-t-il tirées de la catastrophe ?',
-    note: 'Le 11 mars 2011, un séisme suivi d’un tsunami géant frappe la côte nord-est du Japon, noyant les systèmes de refroidissement de la centrale de Fukushima Daiichi et provoquant la fusion de trois réacteurs.',
-    impact: 'Catastrophe majeure entraînant une réévaluation mondiale de la sûreté nucléaire, l’arrêt temporaire du parc japonais et la sortie du nucléaire décidée par l’Allemagne.',
-  },
-  {
-    id: 'higgs',
-    year: 2012,
-    x: 355,
-    y: 368,
-    badge: 'PHYSIQUE',
-    metric: 'LHC du CERN · ~125 GeV',
-    title: 'Découverte du boson de Higgs au CERN',
-    question: 'Quelle particule explique pourquoi la matière possède une masse ?',
-    note: 'Le 4 juillet 2012, les expériences ATLAS et CMS du Grand Collisionneur de Hadrons (LHC) à Genève annoncent l’observation d’une nouvelle particule compatible avec le boson théorisé en 1964.',
-    impact: 'Confirmation expérimentale de la pièce manquante du Modèle standard de la physique des particules, expliquant le mécanisme donnant leur masse aux particules élémentaires.',
-  },
-  {
-    id: 'crispr',
-    year: 2013,
-    x: 515,
-    y: 368,
-    badge: 'GÉNÉTIQUE',
-    metric: 'Édition génomique ciblée',
-    title: 'Mise au point des ciseaux génétiques CRISPR-Cas9',
-    question: 'Comment réécrire une séquence d’ADN avec une précision chirurgicale ?',
-    note: 'Adapté d’un mécanisme de défense bactérien par Emmanuelle Charpentier et Jennifer Doudna, le système CRISPR-Cas9 est appliqué dès 2013 à l’édition ciblée du génome de cellules humaines.',
-    impact: 'Révolution biotechnologique permettant de corriger des mutations génétiques avec une précision, une rapidité et une simplicité inédites.',
-  },
-  {
-    id: 'philae',
-    year: 2014,
-    x: 675,
-    y: 368,
-    badge: 'ESPACE',
-    metric: 'Comète 67P/Tchouri · 12 nov. 2014',
-    title: 'Atterrissage de Philae sur la comète Tchouri',
-    question: 'Comment poser un robot sur un noyau cométaire filant à 66 000 km/h ?',
-    note: 'Après dix ans de voyage interplanétaire à bord de la sonde européenne Rosetta, le petit atterrisseur Philae se pose le 12 novembre 2014 sur la comète 67P/Tchourioumov-Guérassimenko.',
-    impact: 'Premier posé contrôlé d’un engin humain sur le noyau d’une comète, permettant d’analyser sur place les molécules organiques primitives du Système solaire.',
-  },
-]
+
 
 type Point = { x: number, y: number }
 type Exhibit = typeof exhibits[number]
@@ -113,8 +26,13 @@ type Exhibit = typeof exhibits[number]
 const position = ref<Point>({ x: 440, y: 432 })
 const destination = ref<Point>()
 const scene = ref<SVGSVGElement>()
-const notice = ref<Exhibit>()
+const notice = shallowRef<Exhibit>()
 const seen = ref<number[]>([])
+function markSeen(index: number) {
+  const item = exhibits[index]
+  if (item && !seen.value.includes(item.year)) seen.value.push(item.year)
+}
+defineExpose({ markSeen })
 const facing = ref(1)
 const walking = ref(false)
 
@@ -214,6 +132,10 @@ function explore() {
 }
 
 function inspectFromClick(exhibit: Exhibit) {
+  if (props.tour) {
+    emit('inspect', exhibits.indexOf(exhibit))
+    return
+  }
   movePioToExhibit(exhibit)
   openExhibit(exhibit)
 }
@@ -232,6 +154,14 @@ function clearMovement() {
 }
 
 function keyDown(event: KeyboardEvent) {
+  if (event.defaultPrevented || (props.tour && (!props.tour.active || props.tour.reading))) return
+  if (event.target instanceof HTMLElement && event.target.closest('input, textarea, select')) return
+  if (props.tour && ['e', 'Enter'].includes(event.key) && !event.repeat && focusExhibit.value
+    && (event.key !== 'Enter' || !(event.target instanceof Element && event.target.closest('button, a, [role="button"]')))) {
+    event.preventDefault()
+    emit('inspect', props.tour.index)
+    return
+  }
   if (event.altKey || event.ctrlKey || event.metaKey) return
 
   if (notice.value) {
@@ -249,7 +179,7 @@ function keyDown(event: KeyboardEvent) {
   }
 
   const key = event.key.toLowerCase()
-  if (key === 'e' && !event.repeat && nearby.value) {
+  if (!props.tour && key === 'e' && !event.repeat && nearby.value) {
     event.preventDefault()
     explore()
   } else if (Object.hasOwn(directions, key)) {
@@ -258,6 +188,10 @@ function keyDown(event: KeyboardEvent) {
     held.add(key)
   }
 }
+
+watch(() => [props.tour?.active, props.tour?.reading], ([active, reading]) => {
+  if (active === false || reading) clearMovement()
+})
 
 function keyUp(event: KeyboardEvent) {
   held.delete(event.key.toLowerCase())
@@ -280,15 +214,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="stage">
+  <component :is="tour ? 'section' : 'main'" class="stage" :class="{ embedded: tour }">
     <article class="salon">
-      <header>
+      <header v-if="!tour">
         <h1><span>Salon 2006–2014</span><span class="separator"> · </span>L’ère des ruptures</h1>
         <div class="header-meta">
           <p>{{ seen.length }} / 8 événements explorés</p>
-          <nav class="room-links" aria-label="Navigation des salles">
-            <NuxtLink to="/" :prefetch="false">Accueil</NuxtLink>
-            <NuxtLink to="/p2" :prefetch="false">Salle P2 →</NuxtLink>
+          <nav class="room-links" aria-label="Navigation des salons">
+            <span class="nav-placeholder" aria-hidden="true"></span>
+            <NuxtLink to="/experience" :prefetch="false">Retour aux portes</NuxtLink>
+            <NuxtLink v-if="roomLinks.next" :to="roomLinks.next.path" :prefetch="false">Salon suivant →</NuxtLink>
           </nav>
         </div>
       </header>
@@ -368,10 +303,10 @@ onBeforeUnmount(() => {
           <!-- Les 8 Socles Cliquables (2007 - 2014) -->
           <g
             v-for="item in exhibits"
-            :key="item.year"
+            :key="artId(item)"
             :transform="`translate(${item.x} ${item.y})`"
             class="exhibit-group"
-            :class="{ active: nearby?.year === item.year || notice?.year === item.year, seen: seen.includes(item.year) }"
+            :class="{ active: (tour ? focusExhibit === item : nearby === item || notice === item), seen: seen.includes(item.year) }"
             role="button"
             tabindex="0"
             :aria-label="`${item.year} : ${item.title}. Cliquer pour afficher l'événement.`"
@@ -382,6 +317,7 @@ onBeforeUnmount(() => {
             <use href="#p1-plinth" />
             <path class="pedestal-light" d="M-42 -14H34" stroke="#4292ae" stroke-width="2" />
 
+            <g :id="artId(item)">
             <!-- 2007 : Premier iPhone -->
             <g v-if="item.id === 'iphone'">
               <rect x="-22" y="-106" width="44" height="78" rx="8" fill="#0f172a" stroke="#cbd5e1" stroke-width="2" />
@@ -483,6 +419,7 @@ onBeforeUnmount(() => {
               <circle class="philae-signal" cx="0" cy="-82" r="2.8" fill="#38bdf8" />
             </g>
 
+            </g>
             <text class="year" x="-4" y="2" text-anchor="middle">{{ item.year }}</text>
           </g>
 
@@ -492,7 +429,7 @@ onBeforeUnmount(() => {
           <!-- Nouveau Pingouin Couronné -->
           <g :transform="`translate(${position.x} ${position.y})`" style="pointer-events: none;">
             <ellipse :rx="15 * scale" :ry="4.5 * scale" fill="#020b1d" opacity=".8" />
-            <g :transform="`scale(${scale * facing} ${scale})`">
+            <g :transform="`scale(${(tour?.scale ?? scale) * facing} ${tour?.scale ?? scale})`">
               <g :class="{ waddling: walking }">
                 <g transform="scale(0.031) translate(-1035 -1800)">
                   <path d="M959,233l4,1l17,38l6,13l9,22l11,25l13,29l7,17l-1,5l-4,5l8,3l43,9l43,8l51,10l61,12l9,2l13,13l7,8l22,24l9,10l7,8l27,30l10,11l7,8l12,14l12,13l7,9l6,36l15,93l1,7l3,3l22,8l26,9l20,8l5,4l7,8l11,11l11,14l7,8l-1,4l-12,5l-27,8l-31,11l-20,7l-19,6l-2,2l-16,56l-3,6l-10,11l-7,8l-22,24l-9,11l-9,10l-7,8l-12,14l-7,8l1,7l10,19l7,13l-1,35l-1,15l0,11l15,27l13,23l14,26l14,24l15,26l14,25l3,6l12,52l10,45l4,17l0,6l-4,1l-65-18l-4,1l-3,20l-12,95l-4,32l-15,27l-14,27l-12,22l-12,23l-9,17l-5,4l-41,17l-5,3l2,4l7,6l7,8l3,2l31,3l47,5l44,6l39,7l31,7l27,8l21,8l13,7l9,7l5,7l1,8l-4,8l-7,7l-15,9l-17,7l-26,8l-30,7l-38,7l-49,7l-35,4l-88,7l-64,2l-51,1l-81,0l-78-2l-55-3l-54-4l-54-6l-47-7l-38-7l-36-9l-24-8l-21-10l-10-9l-4-7l0-8l6-9l9-7l12-7l24-9l30-8l38-8l37-6l37-5l49-5l26-2l0-3l-25-11l-31-12l-30-11l-53-18l-42-15l-2-2l1-4l11-15l14-19l16-21l13-18l4-6l0-21l-5-86l-2-31l-2-1l-20,12l-19,12l-15,9l-23,14l-19,12l-9,5l-2-1l2-11l14-58l18-73l10-45l7-12l10-15l11-17l16-25l19-29l14-22l13-20l15-24l4-7l0-64l1-24l12-12l12-9l-9-19l-12-23l-12-22l-13-25l-12-22l-15-28l-17-32l-8-15l4-19l14-60l17-74l13-55l-1-5l-7-8l-7-10l-11-13l-10-13l-10-14l-13-16l-8-10l-11-14l-7-9l-4-6l-10-13l-9-11l-4-6l1-3l8,1l26,7l25,7l27,7l8,3l22,6l16,4l5,1l2-5l2-29l3-63l3-72l1-14l2-5l6,1l21,12l18,11l13,8l13,7l25,15l14,9l17,10l13,8l4-2l4-10l12-29l9-24l8-18l8-20Z" fill="#37777F" />
@@ -550,7 +487,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- Barre d'information inférieure -->
-      <section class="guide" aria-label="Événement sélectionné ou à proximité">
+      <section v-if="!tour" class="guide" aria-label="Événement sélectionné ou à proximité">
         <div aria-live="polite">
           <template v-if="nearby">
             <h2><span>{{ nearby.year }}</span> {{ nearby.title }}</h2>
@@ -560,7 +497,7 @@ onBeforeUnmount(() => {
         </div>
         <button v-if="nearby" type="button" @click="explore">Explorer <kbd>E</kbd></button>
       </section>
-      <p class="controls"><span>Flèches ou ZQSD pour marcher · </span>Cliquez sur un objet pour ouvrir sa fiche ou sur le sol pour déplacer le pingouin.</p>
+      <p v-if="!tour" class="controls"><span>Flèches ou ZQSD pour marcher · </span>Cliquez sur un objet pour ouvrir sa fiche ou sur le sol pour déplacer le pingouin.</p>
     </article>
 
     <!-- Fenêtre modale holographique sombre -->
@@ -609,7 +546,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
-  </main>
+  </component>
 </template>
 
 <style scoped>
