@@ -68,6 +68,7 @@ const directions: Record<string, Point> = {
 const held = new Set<string>()
 let frame = 0
 let previous = 0
+let pendingExhibit: Exhibit | undefined
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 function floorPoint({ x, y }: Point): Point {
@@ -80,6 +81,7 @@ function moveTo(event: MouseEvent) {
   if (notice.value) return
   const matrix = scene.value?.getScreenCTM()
   if (!matrix) return
+  pendingExhibit = undefined
   destination.value = floorPoint(new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()))
 }
 
@@ -105,21 +107,17 @@ function tick(now: number) {
     position.value = floorPoint({ x: position.value.x + stride * dx / length, y: position.value.y + stride * dy / length })
     if (Math.abs(dx) > 0.1) facing.value = Math.sign(dx)
   }
-  if (target && length <= step) destination.value = undefined
-  frame = requestAnimationFrame(tick)
-}
-
-function movePioToExhibit(exhibit: Exhibit) {
-  const approach = floorPoint({ x: exhibit.x, y: exhibit.y + 32 })
-  if (Math.abs(approach.x - position.value.x) > 1) {
-    facing.value = Math.sign(approach.x - position.value.x)
+  if (target && length <= step) {
+    destination.value = undefined
+    walking.value = false
+    if (pendingExhibit) openExhibit(pendingExhibit)
   }
-  position.value = approach
+  frame = requestAnimationFrame(tick)
 }
 
 function openExhibit(exhibit: Exhibit) {
   notice.value = exhibit
-  if (!seen.value.includes(exhibit.year)) seen.value.push(exhibit.year)
+  markSeen(exhibits.indexOf(exhibit))
   clearMovement()
 }
 
@@ -128,28 +126,41 @@ function closeNotice() {
 }
 
 function explore() {
-  if (!nearby.value) return
-  openExhibit(nearby.value)
+  if (nearby.value) openExhibit(nearby.value)
 }
 
-function inspectFromClick(exhibit: Exhibit) {
+function inspectFromObject(exhibit: Exhibit, event: Event) {
   if (props.tour) {
     emit('inspect', exhibits.indexOf(exhibit))
     return
   }
-  movePioToExhibit(exhibit)
-  openExhibit(exhibit)
+  if (event.currentTarget instanceof SVGElement) {
+    event.currentTarget.focus({ preventScroll: true })
+  }
+  if (event.type !== 'click') {
+    openExhibit(exhibit)
+    return
+  }
+
+  const target = floorPoint({ x: exhibit.x, y: exhibit.y + 32 })
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    position.value = target
+    openExhibit(exhibit)
+    return
+  }
+
+  held.clear()
+  pendingExhibit = exhibit
+  destination.value = target
 }
 
 function stepNotice(delta: number) {
-  if (currentNoticeIndex.value === -1) return
-  const nextIndex = (currentNoticeIndex.value + delta + exhibits.length) % exhibits.length
-  const nextExhibit = exhibits[nextIndex]!
-  movePioToExhibit(nextExhibit)
-  openExhibit(nextExhibit)
+  const next = exhibits[currentNoticeIndex.value + delta]
+  if (next) openExhibit(next)
 }
 
 function clearMovement() {
+  pendingExhibit = undefined
   held.clear()
   destination.value = undefined
 }
@@ -165,27 +176,16 @@ function keyDown(event: KeyboardEvent) {
   }
   if (event.altKey || event.ctrlKey || event.metaKey) return
 
-  if (notice.value) {
-    if (event.key === 'Escape') {
-      event.preventDefault()
-      closeNotice()
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault()
-      stepNotice(1)
-    } else if (event.key === 'ArrowLeft') {
-      event.preventDefault()
-      stepNotice(-1)
-    }
-    return
-  }
+  if (notice.value) return
 
   const key = event.key.toLowerCase()
-  if (!props.tour && key === 'e' && !event.repeat && nearby.value) {
+  const activatesControl = event.target instanceof Element && event.target.closest('button, a, [role="button"]')
+  if (!props.tour && !event.repeat && nearby.value && (key === 'e' || (key === 'enter' && !activatesControl))) {
     event.preventDefault()
     explore()
   } else if (Object.hasOwn(directions, key)) {
     event.preventDefault()
-    destination.value = undefined
+    clearMovement()
     held.add(key)
   }
 }
@@ -316,14 +316,15 @@ onBeforeUnmount(() => {
             role="button"
             tabindex="0"
             :aria-label="`${item.year} : ${item.title}. Cliquer pour afficher la prédiction.`"
-            @click.stop="inspectFromClick(item)"
-            @keydown.enter.stop="inspectFromClick(item)"
+            @click.stop="inspectFromObject(item, $event)"
+            @keydown.enter.stop.prevent="inspectFromObject(item, $event)"
+            @keydown.space.stop.prevent="inspectFromObject(item, $event)"
           >
             <ellipse cy="3" rx="59" ry="15" fill="#020b1d" opacity=".62" />
             <use href="#p4-plinth" />
             <path class="pedestal-light" d="M-46 -14H37" stroke="#4292ae" stroke-width="2" />
 
-            <g :id="artId(item)">
+            <g :id="artId(item)" :class="{ active: notice === item }">
             <!-- 2030 : Explosion de l'IA -->
             <g v-if="item.id === 'ai'">
               <ellipse cy="-26" rx="22" ry="6" fill="#164e63" stroke="#38bdf8" />
@@ -417,60 +418,18 @@ onBeforeUnmount(() => {
           </template>
           <p v-else>Cliquez directement sur un objet du bureau du futur ou approchez le pingouin pour explorer les prédictions 2030–2038.</p>
         </div>
-        <button v-if="nearby" type="button" @click="explore">Explorer <kbd>E</kbd></button>
+        <button v-if="nearby" type="button" @click="explore">Lire l’histoire <kbd>E</kbd></button>
       </section>
       <p v-if="!tour" class="controls"><span>Flèches ou ZQSD pour marcher · </span>Cliquez sur un objet pour ouvrir sa prédiction ou sur le sol pour déplacer le pingouin.</p>
+      <VisitNotice v-if="notice" :event="notice" :art-id="artId(notice)"
+        :can-previous="currentNoticeIndex > 0" :can-next="currentNoticeIndex < exhibits.length - 1"
+        @close="closeNotice" @step="stepNotice">
+        <template #details>
+          <p><strong>{{ notice.badge }}</strong><br>{{ notice.metric }}</p>
+        </template>
+        <TimeOverflow v-if="notice.id === 'y2k38'" v-model="y2k38Overflow" />
+      </VisitNotice>
     </article>
-
-    <!-- Fenêtre modale holographique sombre -->
-    <div
-      v-if="notice"
-      class="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="p4-notice-title"
-      @click.self="closeNotice"
-    >
-      <div class="modal-shell" :class="{ 'modal-danger': notice.id === 'y2k38' }">
-        <div class="modal-inner">
-          <div class="modal-top">
-            <div class="modal-tags">
-              <span class="modal-year-pill">AN {{ notice.year }}</span>
-              <span class="modal-badge">{{ notice.badge }}</span>
-            </div>
-            <button type="button" class="close-icon" aria-label="Fermer la fenêtre" @click="closeNotice">
-              ✕
-            </button>
-          </div>
-
-          <h2 id="p4-notice-title" class="modal-title">{{ notice.title }}</h2>
-
-          <div class="modal-metric-banner">
-            <span class="metric-dot"></span>
-            <span>Repère clé : <strong>{{ notice.metric }}</strong></span>
-          </div>
-
-          <div class="modal-card-block">
-            <h3>Ce qui va se passer</h3>
-            <p>{{ notice.note }}</p>
-          </div>
-
-          <div class="modal-card-block impact-block">
-            <h3>Impact historique</h3>
-            <p>{{ notice.impact }}</p>
-          </div>
-
-          <!-- Mini-simulateur interactif exclusif pour le Bug de l'an 2038 -->
-          <TimeOverflow v-if="notice.id === 'y2k38'" v-model="y2k38Overflow" />
-
-          <div class="modal-actions">
-            <button type="button" class="step-btn" @click="stepNotice(-1)">← Précédente</button>
-            <span class="step-counter">{{ currentNoticeIndex + 1 }} / {{ exhibits.length }}</span>
-            <button type="button" class="step-btn" @click="stepNotice(1)">Suivante →</button>
-          </div>
-        </div>
-      </div>
-    </div>
   </component>
 </template>
 
@@ -744,206 +703,6 @@ kbd {
   text-align: center;
 }
 
-/* --- Modale Holographique Sombre --- */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background-color: rgba(2, 8, 22, 0.84);
-  backdrop-filter: blur(6px);
-  animation: fade-in 0.18s ease-out;
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.modal-shell {
-  width: min(560px, 100%);
-  padding: 2px;
-  background: linear-gradient(135deg, #5ce1ff 0%, #1d6f96 50%, #5ce1ff 100%);
-  clip-path: var(--cut);
-  filter: drop-shadow(0 0 28px rgba(47, 208, 255, 0.42));
-  animation: pop-in 0.2s ease-out;
-}
-
-.modal-shell.modal-danger {
-  background: linear-gradient(135deg, #fb7185 0%, #881337 50%, #fb7185 100%);
-  filter: drop-shadow(0 0 28px rgba(244, 63, 94, 0.42));
-}
-
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.modal-inner {
-  background:
-    linear-gradient(rgba(47, 208, 255, 0.04) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, rgba(47, 208, 255, 0.04) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(170deg, #0b223f 0%, #061326 100%);
-  color: #e8fbff;
-  clip-path: var(--cut);
-  padding: 22px 24px;
-  max-height: 88dvh;
-  overflow-y: auto;
-}
-
-.modal-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-
-.modal-tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.modal-year-pill {
-  background: #134466;
-  border: 1px solid var(--cyan);
-  color: #ffffff;
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 3px 9px;
-  letter-spacing: 0.06em;
-}
-
-.modal-danger .modal-year-pill {
-  background: #4c1124;
-  border-color: #fb7185;
-}
-
-.modal-badge {
-  color: var(--ice);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.modal-danger .modal-badge {
-  color: #fda4af;
-}
-
-.close-icon {
-  padding: 5px 10px;
-  font-size: 0.9rem;
-  background: #0c2742;
-  border-color: #3abce788;
-}
-
-.close-icon:hover {
-  background: #7f1d1d;
-  border-color: #f87171;
-}
-
-.modal-title {
-  margin: 0 0 12px;
-  font-size: clamp(1.25rem, 2.5vw, 1.65rem);
-  color: #ffffff;
-  text-shadow: 0 0 14px rgba(47, 208, 255, 0.35);
-}
-
-.modal-metric-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  margin-bottom: 14px;
-  background: rgba(17, 56, 80, 0.55);
-  border: 1px solid rgba(139, 233, 255, 0.35);
-  font-size: 0.88rem;
-  color: #bfeaff;
-}
-
-.modal-metric-banner strong {
-  color: #ffffff;
-}
-
-.metric-dot {
-  width: 8px;
-  height: 8px;
-  background: var(--cyan);
-  box-shadow: 0 0 8px var(--cyan);
-  flex-shrink: 0;
-}
-
-.modal-danger .metric-dot {
-  background: #fb7185;
-  box-shadow: 0 0 8px #fb7185;
-}
-
-.modal-card-block {
-  background: rgba(4, 15, 31, 0.78);
-  border: 1px solid rgba(58, 188, 231, 0.25);
-  padding: 12px 14px;
-  margin-bottom: 12px;
-}
-
-.modal-card-block h3 {
-  margin: 0 0 6px;
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ice);
-}
-
-.modal-card-block p {
-  margin: 0;
-  font-size: 0.94rem;
-  line-height: 1.55;
-  color: #dcf3ff;
-}
-
-.impact-block {
-  border-left: 3px solid var(--cyan);
-}
-
-.modal-danger .impact-block {
-  border-left-color: #fb7185;
-}
-
-/* Simulateur Y2K38 */
-.modal-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(58, 188, 231, 0.25);
-}
-
-.step-btn {
-  font-size: 0.85rem;
-  padding: 8px 12px;
-}
-
-.step-counter {
-  font-size: 0.85rem;
-  color: var(--ice);
-  font-weight: 600;
-}
-
 @media (max-width: 650px) {
   header {
     align-items: start;
@@ -973,9 +732,6 @@ kbd {
     font-size: 18px;
   }
 
-  .modal-inner {
-    padding: 16px;
-  }
 }
 
 @media (pointer: coarse) {
@@ -986,9 +742,7 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .waddling,
-  .modal-backdrop,
-  .modal-shell {
+  .waddling {
     animation: none;
   }
 }

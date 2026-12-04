@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { salons } from '~/utils/salons'
 
-const futurePath = salons.find(salon => salon.wing === 'future' && salon.available)?.path ?? '/p4'
+const futureSalon = salons.find(salon => salon.wing === 'future' && salon.available)
 
 useHead({
   title: '2026 · Vous êtes ici · Musée 06–46',
@@ -16,7 +16,7 @@ useHead({
       <div class="portals">
         <NuxtLink class="door past" to="/p1">
           <span class="frame" aria-hidden="true"><span class="leaf" /><span class="leaf" /></span>
-          <span class="label">PASSÉ</span>
+          <span class="label">2006-2026</span>
         </NuxtLink>
 
         <svg class="pio" viewBox="-20 -100 55 105" role="img" aria-label="Pio">
@@ -24,9 +24,9 @@ useHead({
           <PioMascot />
         </svg>
 
-        <NuxtLink class="door future" :to="futurePath">
+        <NuxtLink class="door future" :to="futureSalon?.path ?? '/p4'">
           <span class="frame" aria-hidden="true"><span class="leaf" /><span class="leaf" /></span>
-          <span class="label">FUTUR</span>
+          <span class="label">2026-2046</span>
         </NuxtLink>
       </div>
     </section>
@@ -97,7 +97,8 @@ h1 { margin: 0 0 clamp(20px, 5vh, 48px); font-size: clamp(1.45rem, 5vw, 2.65rem)
   padding: .18em clamp(6px, 2vw, 24px);
   border: 1px solid var(--light);
   background: #07162b;
-  font-size: clamp(.85rem, 5vw, 2.65rem);
+  font-size: clamp(.8rem, 4vw, 2.65rem);
+  white-space: nowrap;
   font-weight: 700;
 }
 .door:hover .label { background: #153453; }
