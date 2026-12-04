@@ -14,26 +14,32 @@ const exhibits = [
     year: 2030,
     x: 260,
     y: 228,
+    badge: 'INTELLIGENCE ARTIFICIELLE',
+    metric: 'Agents autonomes 24/7',
     title: 'Explosion de l’IA',
     question: 'Que se passe-t-il quand des essaims d’IA autonomes accélèrent la recherche ?',
-    note: 'En 2030, les modèles multimodaux et agents autonomes franchissent un seuil critique : ils conçoivent des logiciels complets, pilotent des simulations scientifiques 24h/24 et tournent localement sur des puces basse consommation.',
-    impact: 'Compression de plusieurs décennies de R&D en quelques années seulement, transformant le rôle humain vers la supervision stratégique et la création.',
+    note: 'En 2030, les modèles multimodaux et agents autonomes franchissent un seuil critique : ils conçoivent des logiciels complets, pilotent des simulations scientifiques en continu et tournent localement sur des puces basse consommation.',
+    impact: 'Compression de plusieurs décennies de R&D en quelques années seulement, orientant le rôle humain vers la supervision stratégique et la création.',
   },
   {
     id: 'quantum',
     year: 2031,
     x: 455,
     y: 228,
+    badge: 'INFORMATIQUE QUANTIQUE',
+    metric: '> 1 000 000 Qubits',
     title: 'PC quantique',
     question: 'Comment refroidir et stabiliser des milliers de qubits logiques ?',
     note: 'Grâce à la correction d’erreurs quantiques à grande échelle, les cryostats dépassent le million de qubits physiques. Ils résolvent en quelques minutes des simulations moléculaires impossibles pour les supercalculateurs classiques.',
-    impact: 'Migration mondiale obligatoire vers la cryptographie post-quantique (PQC) et découverte de nouveaux matériaux supraconducteurs et batteries.',
+    impact: 'Migration mondiale obligatoire vers la cryptographie post-quantique (PQC) et découverte accélérée de nouveaux matériaux supraconducteurs.',
   },
   {
     id: 'cancer',
     year: 2033,
     x: 650,
     y: 228,
+    badge: 'MÉDECINE & BIOTECH',
+    metric: 'Vaccin ARNm en 48h',
     title: 'Guérison du cancer',
     question: 'Comment l’IA et l’ARNm ciblent-ils uniquement les cellules tumorales ?',
     note: 'La combinaison du séquençage génomique instantané, des vaccins thérapeutiques à ARNm sur mesure conçus en 48 heures et des nanorobots ciblés permet d’éliminer les tumeurs sans détruire les tissus sains.',
@@ -44,26 +50,32 @@ const exhibits = [
     year: 2034,
     x: 520,
     y: 318,
+    badge: 'ÉNERGIE & CLIMAT',
+    metric: 'Gain net Q > 15 · 0 CO₂',
     title: '1ère centrale à fusion nucléaire',
     question: 'Comment reproduire l’énergie des étoiles sur le réseau électrique ?',
     note: 'Équipé d’aimants supraconducteurs à haute température, le premier réacteur commercial à confinement magnétique injecte de l’électricité nette en continu grâce à la fusion deutérium-tritium.',
-    impact: 'Production d’énergie pilotable, sans émissions de CO₂ et sans déchets radioactifs à vie longue.',
+    impact: 'Production d’énergie abondante, pilotable, sans émissions de gaz à effet de serre et sans déchets radioactifs à vie longue.',
   },
   {
     id: 'gov-ai',
     year: 2035,
     x: 195,
     y: 385,
+    badge: 'GOUVERNANCE & SOCIÉTÉ',
+    metric: '100 % Auditable & Open-Source',
     title: '1er pays avec une IA au gouvernement',
     question: 'Une intelligence artificielle auditée peut-elle piloter un ministère ?',
-    note: 'Un État pionnier intègre officiellement une IA souveraine et open-source au sein de son gouvernement pour simuler l’impact budgétaire, écologique et social de chaque loi avant son vote.',
-    impact: 'Transparence algorithmique totale contrôlée par des assemblées citoyennes, réduisant drastiquement les gaspillages publics.',
+    note: 'Un État pionnier intègre officiellement une IA souveraine au sein de son gouvernement pour simuler l’impact budgétaire, écologique et social de chaque projet de loi avant son vote.',
+    impact: 'Transparence algorithmique contrôlée par des assemblées citoyennes, réduisant drastiquement les gaspillages publics.',
   },
   {
     id: 'mars',
     year: 2036,
     x: 365,
     y: 385,
+    badge: 'EXPLORATION SPATIALE',
+    metric: 'Base Arcadia Planitia',
     title: '1ère mission vers Mars avec sa base',
     question: 'Comment survivre et produire son carburant sur la planète rouge ?',
     note: 'Après six mois de transit, un équipage international installe les premiers dômes pressurisés imprimés en 3D à partir du régolithe martien et produit localement oxygène et méthane grâce à la glace souterraine.',
@@ -74,6 +86,8 @@ const exhibits = [
     year: 2038,
     x: 720,
     y: 362,
+    badge: 'SYSTÈMES CRITIQUES 32-BITS',
+    metric: '19 Janv. 2038 · 03:14:07 UTC',
     title: 'Bug de l’an 2038 (PC 32-bits)',
     question: 'Pourquoi les systèmes 32-bits reviennent-ils brutalement en 1901 ?',
     note: 'Le 19 janvier 2038 à 03:14:07 UTC, le compteur de temps Unix stocké sur un entier signé de 32 bits atteint 2 147 483 647 secondes et bascule en négatif (-2 147 483 648), renvoyant les machines non patchées au 13 décembre 1901.',
@@ -87,7 +101,6 @@ type Exhibit = typeof exhibits[number]
 const position = ref<Point>({ x: 535, y: 426 })
 const destination = ref<Point>()
 const scene = ref<SVGSVGElement>()
-const dialog = ref<HTMLDialogElement>()
 const notice = ref<Exhibit>()
 const seen = ref<number[]>([])
 const facing = ref(1)
@@ -96,6 +109,11 @@ const y2k38Overflow = ref(false)
 
 const scale = computed(() => 1 + 0.085 * Math.max(0, ...seen.value.map(year => exhibits.findIndex(item => item.year === year) + 1)))
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+
+const currentNoticeIndex = computed(() => {
+  if (!notice.value) return -1
+  return exhibits.findIndex(item => item.id === notice.value?.id)
+})
 
 const nearby = computed(() => {
   let nearest: Exhibit | undefined
@@ -129,6 +147,7 @@ function floorPoint({ x, y }: Point): Point {
 }
 
 function moveTo(event: MouseEvent) {
+  if (notice.value) return
   const matrix = scene.value?.getScreenCTM()
   if (!matrix) return
   destination.value = floorPoint(new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()))
@@ -160,27 +179,40 @@ function tick(now: number) {
   frame = requestAnimationFrame(tick)
 }
 
-async function openExhibit(exhibit: Exhibit) {
-  if (notice.value) return
-  notice.value = exhibit
-  if (!seen.value.includes(exhibit.year)) seen.value.push(exhibit.year)
-  clearMovement()
-  await nextTick()
-  dialog.value?.showModal()
-}
-
-async function explore() {
-  if (!nearby.value) return
-  await openExhibit(nearby.value)
-}
-
-async function inspectFromClick(exhibit: Exhibit) {
+function movePioToExhibit(exhibit: Exhibit) {
   const approach = floorPoint({ x: exhibit.x, y: exhibit.y + 32 })
   if (Math.abs(approach.x - position.value.x) > 1) {
     facing.value = Math.sign(approach.x - position.value.x)
   }
   position.value = approach
-  await openExhibit(exhibit)
+}
+
+function openExhibit(exhibit: Exhibit) {
+  notice.value = exhibit
+  if (!seen.value.includes(exhibit.year)) seen.value.push(exhibit.year)
+  clearMovement()
+}
+
+function closeNotice() {
+  notice.value = undefined
+}
+
+function explore() {
+  if (!nearby.value) return
+  openExhibit(nearby.value)
+}
+
+function inspectFromClick(exhibit: Exhibit) {
+  movePioToExhibit(exhibit)
+  openExhibit(exhibit)
+}
+
+function stepNotice(delta: number) {
+  if (currentNoticeIndex.value === -1) return
+  const nextIndex = (currentNoticeIndex.value + delta + exhibits.length) % exhibits.length
+  const nextExhibit = exhibits[nextIndex]!
+  movePioToExhibit(nextExhibit)
+  openExhibit(nextExhibit)
 }
 
 function clearMovement() {
@@ -189,11 +221,26 @@ function clearMovement() {
 }
 
 function keyDown(event: KeyboardEvent) {
-  if (notice.value || event.altKey || event.ctrlKey || event.metaKey) return
+  if (event.altKey || event.ctrlKey || event.metaKey) return
+
+  if (notice.value) {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      closeNotice()
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      stepNotice(1)
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      stepNotice(-1)
+    }
+    return
+  }
+
   const key = event.key.toLowerCase()
   if (key === 'e' && !event.repeat && nearby.value) {
     event.preventDefault()
-    void explore()
+    explore()
   } else if (Object.hasOwn(directions, key)) {
     event.preventDefault()
     destination.value = undefined
@@ -292,7 +339,6 @@ onBeforeUnmount(() => {
           <!-- Baie vitrée panoramique sur l'espace et Mars -->
           <g aria-hidden="true">
             <rect x="234" y="62" width="638" height="114" rx="4" fill="url(#p4-space)" stroke="#55c7eb" stroke-width="1.5" />
-            <circle cx="812" cy="154" r="46" fill="url(#p4-mars-glow)" opacity=".85" />
             <clipPath id="p4-window-clip">
               <rect x="234" y="62" width="638" height="114" rx="4" />
             </clipPath>
@@ -320,7 +366,7 @@ onBeforeUnmount(() => {
             :key="item.year"
             :transform="`translate(${item.x} ${item.y})`"
             class="exhibit-group"
-            :class="{ active: nearby?.year === item.year, seen: seen.includes(item.year) }"
+            :class="{ active: nearby?.year === item.year || notice?.year === item.year, seen: seen.includes(item.year) }"
             role="button"
             tabindex="0"
             :aria-label="`${item.year} : ${item.title}. Cliquer pour afficher la prédiction.`"
@@ -434,23 +480,55 @@ onBeforeUnmount(() => {
         <button v-if="nearby" type="button" @click="explore">Explorer <kbd>E</kbd></button>
       </section>
       <p class="controls"><span>Flèches ou ZQSD pour marcher · </span>Cliquez sur un objet pour ouvrir sa prédiction ou sur le sol pour déplacer Pio.</p>
+    </article>
 
-      <!-- Modale détaillée de la prédiction -->
-      <dialog ref="dialog" aria-labelledby="p4-notice-title" @close="notice = undefined">
-        <div v-if="notice" class="notice">
-          <span class="notice-year">PRÉDICTION {{ notice.year }}</span>
-          <h2 id="p4-notice-title">{{ notice.title }}</h2>
-          <p class="notice-main">{{ notice.note }}</p>
-          <p class="notice-impact"><strong>Impact :</strong> {{ notice.impact }}</p>
+    <!-- Fenêtre modale holographique sombre -->
+    <div
+      v-if="notice"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="p4-notice-title"
+      @click.self="closeNotice"
+    >
+      <div class="modal-shell" :class="{ 'modal-danger': notice.id === 'y2k38' }">
+        <div class="modal-inner">
+          <div class="modal-top">
+            <div class="modal-tags">
+              <span class="modal-year-pill">AN {{ notice.year }}</span>
+              <span class="modal-badge">{{ notice.badge }}</span>
+            </div>
+            <button type="button" class="close-icon" aria-label="Fermer la fenêtre" @click="closeNotice">
+              ✕
+            </button>
+          </div>
+
+          <h2 id="p4-notice-title" class="modal-title">{{ notice.title }}</h2>
+
+          <div class="modal-metric-banner">
+            <span class="metric-dot"></span>
+            <span>Repère clé : <strong>{{ notice.metric }}</strong></span>
+          </div>
+
+          <div class="modal-card-block">
+            <h3>Ce qui va se passer</h3>
+            <p>{{ notice.note }}</p>
+          </div>
+
+          <div class="modal-card-block impact-block">
+            <h3>Impact historique</h3>
+            <p>{{ notice.impact }}</p>
+          </div>
 
           <!-- Mini-simulateur interactif exclusif pour le Bug de l'an 2038 -->
           <div v-if="notice.id === 'y2k38'" class="y2k-box">
+            <div class="y2k-title">Simulateur d’horloge système 32-bits</div>
             <div class="y2k-row">
-              <span>Timestamp int32 :</span>
+              <span>Timestamp Unix (int32) :</span>
               <code>{{ y2k38Overflow ? '-2 147 483 648' : '2 147 483 647' }}</code>
             </div>
             <div class="y2k-row">
-              <span>Date système :</span>
+              <span>Date lue par la machine :</span>
               <code :class="{ 'err-text': y2k38Overflow }">
                 {{ y2k38Overflow ? '13 déc. 1901 · 20:45:52 UTC' : '19 janv. 2038 · 03:14:07 UTC' }}
               </code>
@@ -460,12 +538,14 @@ onBeforeUnmount(() => {
             </button>
           </div>
 
-          <form method="dialog">
-            <button autofocus>Fermer <kbd>Échap</kbd></button>
-          </form>
+          <div class="modal-actions">
+            <button type="button" class="step-btn" @click="stepNotice(-1)">← Précédente</button>
+            <span class="step-counter">{{ currentNoticeIndex + 1 }} / {{ exhibits.length }}</span>
+            <button type="button" class="step-btn" @click="stepNotice(1)">Suivante →</button>
+          </div>
         </div>
-      </dialog>
-    </article>
+      </div>
+    </div>
   </main>
 </template>
 
@@ -514,8 +594,7 @@ h1 {
 
 h1 span,
 header p,
-h2 span,
-.notice-year {
+h2 span {
   color: var(--ice);
 }
 
@@ -631,7 +710,7 @@ header p {
   }
 }
 
-/* Animations des artefacts au passage de Pio ou au survol */
+/* Animations des artefacts */
 .active .ai-core,
 .seen .ai-core,
 .exhibit-group:hover .ai-core {
@@ -701,8 +780,7 @@ h2 span {
   margin-right: 0.4em;
 }
 
-.guide p,
-.notice p {
+.guide p {
   margin: 0;
   line-height: 1.5;
   color: #c6e6f4;
@@ -717,13 +795,14 @@ button {
   padding: 9px 13px;
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
 }
 
 button:hover,
 button:focus-visible {
   background: #1a5270;
   outline: 2px solid var(--cyan);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 kbd {
@@ -734,6 +813,307 @@ kbd {
 }
 
 .controls {
-  margin: 1rem 0 0;
+  margin: 12px 0 0;
+  color: #b6d6e8;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* --- Modale Holographique Sombre --- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background-color: rgba(2, 8, 22, 0.84);
+  backdrop-filter: blur(6px);
+  animation: fade-in 0.18s ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.modal-shell {
+  width: min(560px, 100%);
+  padding: 2px;
+  background: linear-gradient(135deg, #5ce1ff 0%, #1d6f96 50%, #5ce1ff 100%);
+  clip-path: var(--cut);
+  filter: drop-shadow(0 0 28px rgba(47, 208, 255, 0.42));
+  animation: pop-in 0.2s ease-out;
+}
+
+.modal-shell.modal-danger {
+  background: linear-gradient(135deg, #fb7185 0%, #881337 50%, #fb7185 100%);
+  filter: drop-shadow(0 0 28px rgba(244, 63, 94, 0.42));
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-inner {
+  background:
+    linear-gradient(rgba(47, 208, 255, 0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgba(47, 208, 255, 0.04) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(170deg, #0b223f 0%, #061326 100%);
+  color: #e8fbff;
+  clip-path: var(--cut);
+  padding: 22px 24px;
+  max-height: 88dvh;
+  overflow-y: auto;
+}
+
+.modal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.modal-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-year-pill {
+  background: #134466;
+  border: 1px solid var(--cyan);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  letter-spacing: 0.06em;
+}
+
+.modal-danger .modal-year-pill {
+  background: #4c1124;
+  border-color: #fb7185;
+}
+
+.modal-badge {
+  color: var(--ice);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.modal-danger .modal-badge {
+  color: #fda4af;
+}
+
+.close-icon {
+  padding: 5px 10px;
+  font-size: 0.9rem;
+  background: #0c2742;
+  border-color: #3abce788;
+}
+
+.close-icon:hover {
+  background: #7f1d1d;
+  border-color: #f87171;
+}
+
+.modal-title {
+  margin: 0 0 12px;
+  font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+  color: #ffffff;
+  text-shadow: 0 0 14px rgba(47, 208, 255, 0.35);
+}
+
+.modal-metric-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+  background: rgba(17, 56, 80, 0.55);
+  border: 1px solid rgba(139, 233, 255, 0.35);
+  font-size: 0.88rem;
+  color: #bfeaff;
+}
+
+.modal-metric-banner strong {
+  color: #ffffff;
+}
+
+.metric-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+  flex-shrink: 0;
+}
+
+.modal-danger .metric-dot {
+  background: #fb7185;
+  box-shadow: 0 0 8px #fb7185;
+}
+
+.modal-card-block {
+  background: rgba(4, 15, 31, 0.78);
+  border: 1px solid rgba(58, 188, 231, 0.25);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.modal-card-block h3 {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ice);
+}
+
+.modal-card-block p {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: #dcf3ff;
+}
+
+.impact-block {
+  border-left: 3px solid var(--cyan);
+}
+
+.modal-danger .impact-block {
+  border-left-color: #fb7185;
+}
+
+/* Simulateur Y2K38 */
+.y2k-box {
+  margin: 14px 0;
+  padding: 12px 14px;
+  background: #030a17;
+  border: 1px solid rgba(251, 113, 133, 0.55);
+}
+
+.y2k-title {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #fda4af;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.y2k-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.84rem;
+  margin-bottom: 6px;
+  color: #cbd5e1;
+}
+
+.y2k-row code {
+  color: #6ee7b7;
+  font-family: monospace;
+  font-size: 0.88rem;
+}
+
+.y2k-row code.err-text {
+  color: #fb7185;
+  font-weight: 700;
+}
+
+.y2k-btn {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 0.84rem;
+  border-color: #fb7185;
+  background: #4c1124;
+}
+
+.y2k-btn:hover {
+  background: #701a35;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(58, 188, 231, 0.25);
+}
+
+.step-btn {
+  font-size: 0.85rem;
+  padding: 8px 12px;
+}
+
+.step-counter {
+  font-size: 0.85rem;
+  color: var(--ice);
+  font-weight: 600;
+}
+
+@media (max-width: 650px) {
+  header {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .header-meta {
+    align-items: flex-start;
+  }
+
+  h1 span:first-child {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.75em;
+  }
+
+  .separator {
+    display: none;
+  }
+
+  .guide {
+    flex-wrap: wrap;
+    padding: 14px;
+  }
+
+  .year {
+    font-size: 18px;
+  }
+
+  .modal-inner {
+    padding: 16px;
+  }
+}
+
+@media (pointer: coarse) {
+  .controls span,
+  kbd {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waddling,
+  .modal-backdrop,
+  .modal-shell {
+    animation: none;
+  }
 }
 </style>
