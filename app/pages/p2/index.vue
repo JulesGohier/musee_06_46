@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { salonNavigation, salons } from '~/utils/salons'
 import { p2Exhibits as exhibits, exhibitArt, type VisitState } from '~/utils/visit'
-import { walkAroundPlinths, type PlinthSize } from '~/utils/pio'
+import { PIO_SPEED, pioScale, spotInFrontOf, walkAroundPlinths, type PlinthSize } from '~/utils/pio'
 
 const props = defineProps<{ tour?: VisitState }>()
 const emit = defineEmits<{ inspect: [index: number], select: [index: number], discovered: [index: number] }>()
@@ -37,14 +37,14 @@ const creatureFound = ref(false)
 const animations = ref(true)
 const facing = ref(1)
 const walking = ref(false)
-// Pio garde la même taille pendant toute la visite.
-const scale = 1
+// Taille de Pio dans ce salon : il grandit d'un salon à l'autre (voir utils/pio.ts).
+const scale = pioScale('p2')
 const PLINTH: PlinthSize = { rx: 49, ry: 15 }
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
 function nearest(point: Point) {
   let exhibit: Exhibit | undefined
-  let range = 60
+  let range = 62
   for (const item of exhibits) {
     const gap = distance(point, item)
     if (gap < range) {
@@ -68,8 +68,7 @@ const directions: Record<string, Point> = {
 const held = new Set<string>()
 let frame = 0
 let previous = 0
-let running = false
-let trip: { speed: number, onArrival?: () => void } | undefined
+let trip: { onArrival?: () => void } | undefined
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
 function floorPoint({ x, y }: Point): Point {
@@ -94,7 +93,7 @@ function startFrame() {
   frame = requestAnimationFrame(tick)
 }
 
-function travel(point: Point, maxDuration: number, onArrival?: () => void) {
+function travel(point: Point, onArrival?: () => void) {
   held.clear()
   const target = floorPoint(point)
   if (!animations.value || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -105,16 +104,16 @@ function travel(point: Point, maxDuration: number, onArrival?: () => void) {
     return
   }
   destination.value = target
-  // Même durée qu'avant : au plus maxDuration, sinon 0,64 px/ms.
-  trip = { speed: Math.max(.64, distance(position.value, target) / maxDuration), onArrival }
+  trip = { onArrival }
   startFrame()
 }
 
 function moveTo(event: MouseEvent) {
+  if (notice.value) return
   const matrix = scene.value?.getScreenCTM()
   if (!matrix) return
   selected.value = undefined
-  travel(new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()), 750)
+  travel(new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()))
 }
 
 function select(item: Exhibit, onArrival?: () => void) {
@@ -123,7 +122,7 @@ function select(item: Exhibit, onArrival?: () => void) {
     return
   }
   selected.value = item
-  travel({ x: item.x + (item.x > 680 ? -74 : 74), y: item.y + 32 }, 310, onArrival)
+  travel(spotInFrontOf(item, exhibits, PLINTH, floorPoint), onArrival)
 }
 
 function tick(now: number) {
@@ -134,7 +133,7 @@ function tick(now: number) {
   if (target && trip) {
     const before = position.value
     const left = distance(before, target)
-    const stride = Math.min(elapsed * trip.speed, left)
+    const stride = Math.min(elapsed * PIO_SPEED, left)
     if (left > .001) {
       place(walkAroundPlinths(before, (target.x - before.x) * stride / left, (target.y - before.y) * stride / left, exhibits, PLINTH, floorPoint))
     }
@@ -159,7 +158,7 @@ function tick(now: number) {
     }
     const length = Math.hypot(dx, dy)
     if (length) {
-      const step = elapsed * (running ? .62 : .33) / length
+      const step = elapsed * PIO_SPEED / length
       place(walkAroundPlinths(position.value, dx * step, dy * step, exhibits, PLINTH, floorPoint))
     } else {
       walking.value = false
@@ -231,7 +230,6 @@ function clearMovement() {
   destination.value = undefined
   trip = undefined
   walking.value = false
-  running = false
 }
 
 function keyDown(event: KeyboardEvent) {
@@ -245,7 +243,6 @@ function keyDown(event: KeyboardEvent) {
   }
   if (notice.value || event.altKey || event.ctrlKey || event.metaKey) return
   const key = event.key.toLowerCase()
-  running = event.shiftKey
   const activatesControl = event.target instanceof Element && event.target.closest('button, a, [role="button"]')
   if (!props.tour && !event.repeat && current.value && (key === 'e' || (key === 'enter' && !activatesControl))) {
     event.preventDefault()
@@ -265,7 +262,6 @@ watch(() => [props.tour?.active, props.tour?.reading], ([active, reading]) => {
 })
 
 function keyUp(event: KeyboardEvent) {
-  running = event.shiftKey
   held.delete(event.key.toLowerCase())
   if (!held.size && !destination.value) clearMovement()
 }
@@ -477,7 +473,7 @@ onBeforeUnmount(() => {
 
           <circle v-if="destination" :cx="destination.x" :cy="destination.y" r="8" class="target" />
           <g class="pio" pointer-events="none" :transform="`translate(${position.x} ${position.y})`">
-            <ellipse :rx="14 * scale" :ry="4 * scale" fill="#020b1d" opacity=".8" />
+            <ellipse :rx="15 * scale" :ry="4.5 * scale" fill="#020b1d" opacity=".8" />
             <g :transform="`scale(${(tour?.scale ?? scale) * facing} ${tour?.scale ?? scale})`">
               <g :class="{ waddling: walking }">
                 <PioMascot />
@@ -513,7 +509,7 @@ onBeforeUnmount(() => {
           @click="select(item)">{{ item.year }}</button>
       </nav>
       <footer class="controls">
-        <p><span>Flèches ou ZQSD · Maj pour courir · </span>Cliquez ou touchez le sol pour marcher.</p>
+        <p><span>Flèches ou ZQSD pour marcher · </span>Cliquez sur un objet pour ouvrir sa fiche ou sur le sol pour déplacer le pingouin.</p>
         <label><input v-model="animations" type="checkbox"> Animations</label>
       </footer>
 

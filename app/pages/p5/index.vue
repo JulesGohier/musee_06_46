@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { salonNavigation } from '~/utils/salons'
-import { spotInFrontOf, walkAroundPlinths, type PlinthSize } from '~/utils/pio'
+import { PIO_SPEED, pioScale, spotInFrontOf, walkAroundPlinths, type PlinthSize } from '~/utils/pio'
 
 const roomLinks = salonNavigation('p5')
 
 useHead({
-  title: 'Salon 2038–2047 · L’horizon interstellaire',
+  title: 'Salon 2038–2046 · L’horizon interstellaire',
   link: [
     { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
     { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
@@ -110,18 +110,6 @@ const exhibits = [
     note: 'La maîtrise de la bio-impression 3D micro-vasculaire permet de structurer des tissus complexes et des organes entiers parfaitement irrigués à partir des cellules souches reprogrammées du receveur.',
     impact: 'Fin progressive des listes d’attente de greffes et disparition des risques de rejet immunitaire grâce aux organes cultivés sur mesure.',
   },
-  {
-    id: 'mars-base-starshot',
-    year: 2047,
-    x: 685,
-    y: 368,
-    badge: 'ESPACE',
-    metric: 'Base martienne & cap sur Proxima du Centaure',
-    title: 'Présence humaine semi-permanente sur Mars & premières sondes à voile laser',
-    question: 'Comment habiter durablement un autre monde tout en lançant nos premiers messagers vers les étoiles ?',
-    note: 'Des habitats pressurisés alimentés par ressources locales accueillent des équipages en rotation sur Mars, tandis que des réseaux lasers orbitaux propulsent des micro-sondes à voile photonique à une fraction de la vitesse de la lumière.',
-    impact: 'Rotation régulière d’équipages sur le sol martien et lancement des premières micro-sondes interstellaires en direction de Proxima du Centaure.',
-  },
 ]
 
 type Point = { x: number, y: number }
@@ -136,8 +124,9 @@ const seen = ref<number[]>([])
 const facing = ref(1)
 const walking = ref(false)
 
-// Pio garde la même taille pendant toute la visite.
-const scale = 1
+// Taille de Pio dans ce salon : il grandit d'un salon à l'autre (voir utils/pio.ts).
+// 51.3 = hauteur du dessin de Pio de ce salon quand scale = 1.
+const scale = pioScale('p5', 51.3)
 const PLINTH: PlinthSize = { rx: 41, ry: 13 }
 const allExplored = computed(() => seen.value.length === exhibits.length)
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -188,7 +177,7 @@ function moveTo(event: MouseEvent) {
 }
 
 function tick(now: number) {
-  const step = Math.min(now - previous, 40) * 0.21
+  const step = Math.min(now - previous, 40) * PIO_SPEED
   previous = now
   let dx = 0
   let dy = 0
@@ -310,7 +299,7 @@ onBeforeUnmount(() => {
     <article class="salon">
       <header>
         <div class="title-block">
-          <h1><span>Salon 2038–2047</span><span class="separator"> · </span>L’horizon interstellaire</h1>
+          <h1><span>Salon 2038–2046</span><span class="separator"> · </span>L’horizon interstellaire</h1>
           <div class="timeline-pills" aria-label="Accès rapide par année">
             <button
               v-for="item in exhibits"
@@ -345,7 +334,7 @@ onBeforeUnmount(() => {
           ref="scene"
           class="scene"
           viewBox="45 28 880 450"
-          aria-label="Salon 2038-2047 en trois quarts. Touchez le sol pour déplacer le personnage ou cliquez sur un objet."
+          aria-label="Salon 2038-2046 en trois quarts. Touchez le sol pour déplacer le personnage ou cliquez sur un objet."
           @click="moveTo"
         >
           <defs>
@@ -418,7 +407,7 @@ onBeforeUnmount(() => {
               <circle cx="605" cy="98" r="1.2" fill="#fdba74" />
               <circle cx="678" cy="79" r="1.5" fill="#fff" />
               <path d="M395 62V176M555 62V176M715 62V176" stroke="#38bdf8" stroke-opacity=".26" />
-              <text x="862" y="77" text-anchor="end" font-size="8" fill="#fdba74" opacity=".85">ARCHIVES 2038–2047 · SALLE 05</text>
+              <text x="862" y="77" text-anchor="end" font-size="8" fill="#fdba74" opacity=".85">ARCHIVES 2038–2046 · SALLE 05</text>
             </g>
           </g>
 
@@ -428,7 +417,7 @@ onBeforeUnmount(() => {
           <path d="M97 373 191 194" stroke="#133b5e" stroke-width="8" />
           <path d="M111 350 145 285M153 268 187 203" stroke="#42a7cc" opacity=".7" />
 
-          <!-- Les 9 Socles Cliquables (2039 - 2047) -->
+          <!-- Les 8 socles cliquables (2039 - 2046) -->
           <g
             v-for="item in exhibits"
             :key="item.year"
@@ -523,17 +512,6 @@ onBeforeUnmount(() => {
               />
             </g>
 
-            <!-- 2047 : Présence humaine sur Mars & sondes à voile laser -->
-            <g v-else>
-              <!-- Dôme martien -->
-              <path d="M-30 -34A16 16 0 0 1 2 -34Z" fill="#ea580c55" stroke="#fb923c" stroke-width="2" />
-              <line x1="-32" y1="-34" x2="32" y2="-34" stroke="#fdba74" stroke-width="1.8" />
-              <!-- Voile laser interstellaire -->
-              <line x1="-14" y1="-48" x2="18" y2="-84" stroke="#38bdf8" stroke-width="1.8" />
-              <polygon class="fx-glow" points="18,-84 6,-82 14,-72" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="1.2" />
-              <circle cx="26" cy="-92" r="2.2" fill="#fde047" />
-            </g>
-
             <!-- Étiquette de domaine au survol / approche -->
             <g v-if="activePreview?.year === item.year" transform="translate(0 -112)">
               <rect x="-46" y="-13" width="92" height="16" rx="2" fill="#041226ee" stroke="#2fd0ff" stroke-width="1" />
@@ -620,7 +598,7 @@ onBeforeUnmount(() => {
             <h2><span>{{ activePreview.year }}</span> {{ activePreview.title }}</h2>
             <p>{{ activePreview.question }}</p>
           </template>
-          <p v-else>Cliquez directement sur un objet, utilisez la frise chronologique ou approchez l’explorateur pour découvrir 2039 à 2047.</p>
+          <p v-else>Cliquez directement sur un objet, utilisez la frise chronologique ou approchez l’explorateur pour découvrir 2039 à 2046.</p>
         </div>
         <button v-if="nearby" type="button" @click="explore">Explorer <kbd>E</kbd></button>
       </section>
