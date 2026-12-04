@@ -2,6 +2,7 @@
 import { salonNavigation } from '~/utils/salons'
 import { PIO_SPEED, pioScale, spotInFrontOf, walkAroundPlinths, type PlinthSize } from '~/utils/pio'
 import { useMascot } from '~/composables/useMascot'
+import { p3Exhibits as exhibits } from '~/utils/visit'
 
 const roomLinks = salonNavigation('p3')
 
@@ -14,100 +15,6 @@ useHead({
   ],
 })
 
-
-const exhibits = [
-  {
-    id: 'population',
-    year: 2022,
-    date: 'NOVEMBRE 2022',
-    x: 260,
-    y: 228,
-    badge: 'DÉMOGRAPHIE MONDIALE',
-    metric: '8 milliards d’habitants',
-    title: 'La population mondiale atteint 8 milliards',
-    question: 'Comment la planète accueille-t-elle 8 milliards d’humains ?',
-    note: 'En novembre 2022, la population mondiale franchit officiellement le seuil des 8 milliards d’habitants. Cette étape marque un tournant démographique majeur dans l’histoire de l’humanité.',
-    impact: 'Urbanisation croissante, pression sur les ressources naturelles, besoins énergétiques et alimentaires plus importants et nouveaux défis pour les sociétés.',
-  },
-  {
-    id: 'paris-2024',
-    year: 2024,
-    date: 'JUILLET – AOÛT 2024',
-    x: 455,
-    y: 228,
-    badge: 'SPORT & CULTURE',
-    metric: 'Jeux olympiques de Paris',
-    title: 'Paris accueille les Jeux olympiques',
-    question: 'Comment Paris transforme-t-elle la ville en capitale mondiale du sport ?',
-    note: 'Du 26 juillet au 11 août 2024, Paris accueille les Jeux olympiques d’été. Les compétitions investissent des lieux emblématiques de la capitale et de ses environs, avec notamment des épreuves organisées dans des sites historiques.',
-    impact: 'Un événement sportif international qui met en avant la France, son patrimoine, ses infrastructures et l’importance du sport dans la société.',
-  },
-  {
-    id: 'artemis-ii',
-    year: 2026,
-    date: 'AVRIL 2026',
-    x: 195,
-    y: 385,
-    badge: 'EXPLORATION SPATIALE',
-    metric: 'Retour d’astronautes vers la Lune',
-    title: 'Artemis II : retour vers l’environnement lunaire',
-    question: 'Comment l’humanité prépare-t-elle son retour sur la Lune ?',
-    note: 'La mission Artemis II est conçue pour envoyer quatre astronautes autour de la Lune à bord du vaisseau Orion. Cette mission habitée constitue une étape majeure du programme spatial Artemis et prépare les futures missions lunaires.',
-    impact: 'Validation des systèmes nécessaires aux voyages habités dans l’espace lointain et préparation d’une présence humaine durable autour de la Lune.',
-  },
-  {
-    id: 'gta-vi',
-    year: 2026,
-    date: 'NOVEMBRE 2026',
-    x: 540,
-    y: 338,
-    badge: 'JEUX VIDÉO & TECHNOLOGIE',
-    metric: '35,7 millions de joueurs quotidiens annoncés',
-    title: 'GTA VI : un lancement historique',
-    question: 'Comment un jeu vidéo peut-il devenir un phénomène culturel mondial ?',
-    note: 'Grand Theft Auto VI marque une nouvelle étape dans l’industrie vidéoludique. Son lancement attire une attention mondiale et illustre l’évolution des mondes ouverts, de la narration interactive et des expériences multijoueurs. Le chiffre de 35,7 millions de joueurs quotidiens au quatrième jour est à considérer comme une donnée à vérifier, attribuée à Newzoo.',
-    impact: 'Une industrie vidéoludique qui rivalise avec les plus grands secteurs du divertissement et influence la culture, les technologies graphiques et les usages numériques.',
-  },
-  {
-    id: 'oslo-electric',
-    year: 2028,
-    date: '2028',
-    x: 650,
-    y: 228,
-    badge: 'ÉCOLOGIE & MOBILITÉ',
-    metric: 'Objectif de 99 % de transports électriques',
-    title: 'Oslo accélère sa transition électrique',
-    question: 'À quoi pourrait ressembler une ville presque entièrement électrique ?',
-    note: 'Oslo, en Norvège, poursuit sa transformation vers une mobilité à faibles émissions. Les véhicules électriques, les transports publics électrifiés et les infrastructures de recharge occupent une place centrale dans cette transition. Le chiffre de 99 % doit être précisé selon le type de transport concerné.',
-    impact: 'Réduction de la pollution atmosphérique et sonore, diminution des émissions locales et transformation des infrastructures urbaines.',
-  },
-  {
-    id: 'canicule-marseille',
-    year: 2029,
-    date: 'JUILLET 2029',
-    x: 350,
-    y: 365,
-    badge: 'CLIMAT & TEMPÉRATURE EXTRÊME',
-    metric: '50 °C · Marseille, France',
-    title: 'La plus forte canicule jamais enregistrée à Marseille',
-    question: 'Comment une ville méditerranéenne survit-elle à une température de 50 °C ?',
-    note: 'Dans ce scénario futuriste, Marseille subit une canicule historique avec une température atteignant 50 °C. Les infrastructures, les transports et les bâtiments sont mis à rude épreuve. Les habitants doivent s’adapter à une chaleur extrême.',
-    impact: 'Transformation de l’urbanisme : végétalisation massive, bâtiments adaptés à la chaleur, refuges climatiques et nouvelles stratégies de gestion de l’eau.',
-  },
-  {
-    id: 'china-moon',
-    year: 2030,
-    date: 'MARS 2030',
-    x: 720,
-    y: 362,
-    badge: 'EXPLORATION LUNAIRE',
-    metric: '2 astronautes et une équipe de robots',
-    title: 'La Chine prépare une mission habitée sur la Lune',
-    question: 'Comment les astronautes et les robots pourraient-ils collaborer sur la Lune ?',
-    note: 'Ce scénario présente une mission lunaire chinoise prévue autour de 2030. Deux astronautes pourraient rejoindre la surface lunaire et travailler avec des robots chargés d’assister les opérations, d’explorer le terrain et de préparer de futures installations.',
-    impact: 'Une nouvelle étape dans l’exploration spatiale internationale et dans le développement de technologies robotiques destinées à soutenir une présence humaine durable sur la Lune.',
-  },
-]
 
 
 type Point = { x: number, y: number }

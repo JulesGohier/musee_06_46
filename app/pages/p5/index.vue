@@ -2,6 +2,7 @@
 import { salonNavigation } from '~/utils/salons'
 import { PIO_SPEED, pioScale, spotInFrontOf, walkAroundPlinths, type PlinthSize } from '~/utils/pio'
 import { useMascot } from '~/composables/useMascot'
+import { p5Exhibits as exhibits } from '~/utils/visit'
 
 const roomLinks = salonNavigation('p5')
 
@@ -13,105 +14,6 @@ useHead({
     { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Oxanium:wght@400;600;700&display=swap' },
   ],
 })
-
-const exhibits = [
-  {
-    id: 'mars-crew',
-    year: 2039,
-    x: 245,
-    y: 232,
-    badge: 'ESPACE',
-    metric: 'Fenêtre de lancement optimale Terre-Mars',
-    title: 'Première mission habitée vers Mars',
-    question: 'Comment franchir des dizaines de millions de kilomètres pour poser le pied sur la planète rouge ?',
-    note: 'Profitant d’un alignement orbital favorable entre la Terre et Mars, un premier équipage humain entreprend une traversée interplanétaire de plusieurs mois (programmes NASA ou SpaceX) à bord d’un vaisseau lourd doté de boucliers anti-radiations.',
-    impact: 'Première traversée interplanétaire humaine de plusieurs mois en direction de la planète rouge, ouvrant l’ère de l’exploration habitée au-delà du système Terre-Lune.',
-  },
-  {
-    id: 'cultivated-food',
-    year: 2040,
-    x: 390,
-    y: 232,
-    badge: 'BIOTECHNOLOGIE',
-    metric: 'Population mondiale > 9 milliards d’habitants',
-    title: 'Production industrielle de viande cultivée et d’aliments de synthèse',
-    question: 'Comment nourrir plus de 9 milliards d’humains sans épuiser les terres ni le climat ?',
-    note: 'Les bioréacteurs cellulaires et la fermentation de précision atteignent la parité de coût avec l’agriculture conventionnelle, permettant de produire à grande échelle protéines, lipides et tissus carnés sans élevage intensif.',
-    impact: 'Réduction massive de l’emprise agricole, reforestation à grande échelle et chute drastique des émissions de méthane liées à l’élevage face à une population mondiale dépassant 9 milliards.',
-  },
-  {
-    id: 'fcc-cern',
-    year: 2041,
-    x: 535,
-    y: 232,
-    badge: 'PHYSIQUE',
-    metric: 'Anneau de 91 km · Énergie 7× supérieure au LHC',
-    title: 'Mise en service du Futur Collisionneur Circulaire (FCC) au CERN',
-    question: 'Quels secrets de la matière noire et de l’Univers primordial se cachent à 100 TeV ?',
-    note: 'Installé dans un tunnel souterrain de 91 kilomètres sous la région franco-suisse, le Futur Collisionneur Circulaire succède au LHC avec des aimants supraconducteurs à très haut champ magnétique.',
-    impact: 'Exploration des particules au-delà du modèle standard à des énergies sept fois supérieures à celles du LHC, sondant la nature de la matière noire et l’asymétrie matière-antimatière.',
-  },
-  {
-    id: 'fusion-grid',
-    year: 2042,
-    x: 680,
-    y: 232,
-    badge: 'ÉNERGIE',
-    metric: 'Injection commerciale sur le réseau électrique',
-    title: 'Déploiement commercial des premières centrales à fusion nucléaire',
-    question: 'Comment reproduire durablement l’énergie des étoiles pour alimenter nos réseaux ?',
-    note: 'Après décennies de percées sur le confinement magnétique et inertiel, les premières centrales de fusion commerciale atteignent un gain énergétique net continu et injectent leurs premiers gigawatts sur le réseau.',
-    impact: 'Début de la transition vers une source d’énergie pilotable, quasi illimitée, sans émissions de carbone et sans déchets radioactifs à vie longue.',
-  },
-  {
-    id: 'bci-noninvasive',
-    year: 2043,
-    x: 825,
-    y: 232,
-    badge: 'NEUROSCIENCES',
-    metric: 'Interface bidirectionnelle sans chirurgie',
-    title: 'Avènement des interfaces cerveau-machine bidirectionnelles non invasives',
-    question: 'Comment dialoguer directement par la pensée avec un exosquelette ou un système numérique ?',
-    note: 'Grâce aux capteurs magnéto-optiques et ultrasonores haute résolution couplés au décodage neuronal par IA, le cerveau peut à la fois émettre des commandes précises et recevoir un retour sensoriel sans implant chirurgical.',
-    impact: 'Restauration complète de fonctions motrices et sensorielles lourdes, et communication directe pensée-machine accessible à grande échelle.',
-  },
-  {
-    id: 'enceladus-europa',
-    year: 2044,
-    x: 205,
-    y: 368,
-    badge: 'EXOBIOLOGIE',
-    metric: 'Forage cryogénique · Encelade & Europe',
-    title: 'Premières missions robotiques autonomes dans les océans sous-glaciaires',
-    question: 'La vie a-t-elle émergé dans les océans cachés sous la glace des lunes géantes ?',
-    note: 'Des sondes cryobots équipées de foreuses thermiques traversent plusieurs kilomètres de banquise sur Europe ou Encelade pour libérer des hydrobots autonomes au cœur de leurs océans liquides.',
-    impact: 'Forage de la croûte de glace et analyse directe de l’eau liquide extraterrestre à la recherche de biosignatures et de vie microbienne autour des sources hydrothermales.',
-  },
-  {
-    id: 'singularity-carbon',
-    year: 2045,
-    x: 365,
-    y: 368,
-    badge: 'IA / CLIMAT',
-    metric: 'Singularité technologique & neutralité carbone',
-    title: 'Seuil théorique de la « Singularité technologique » & neutralité carbone mondiale',
-    question: 'Que se passe-t-il lorsque l’intelligence artificielle dépasse l’intelligence humaine collective ?',
-    note: 'Tandis que l’auto-amélioration récursive des systèmes d’IA franchit le seuil théorique de la Singularité technologique, les grandes puissances atteignent leurs jalons décisifs de neutralité carbone grâce aux énergies propres.',
-    impact: 'Hypothèse d’une intelligence artificielle dépassant largement l’intelligence humaine collective, conjuguée à une échéance clé de décarbonation mondiale.',
-  },
-  {
-    id: 'bioprinting-organs',
-    year: 2046,
-    x: 525,
-    y: 368,
-    badge: 'MÉDECINE',
-    metric: 'Bio-impression 3D vasculaire autologue',
-    title: 'Développement de la médecine régénérative d’organes complets bio-imprimés en 3D',
-    question: 'Peut-on imprimer un cœur ou un rein fonctionnel à partir des propres cellules d’un patient ?',
-    note: 'La maîtrise de la bio-impression 3D micro-vasculaire permet de structurer des tissus complexes et des organes entiers parfaitement irrigués à partir des cellules souches reprogrammées du receveur.',
-    impact: 'Fin progressive des listes d’attente de greffes et disparition des risques de rejet immunitaire grâce aux organes cultivés sur mesure.',
-  },
-]
 
 type Point = { x: number, y: number }
 type Exhibit = typeof exhibits[number]

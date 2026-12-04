@@ -58,6 +58,36 @@ Les boutons sont dans la bulle de Pio. Si la bulle est fermée, cliquez sur Pio 
 3. Ne touchez plus à rien pendant 30 secondes : Pio vous relance.
 4. Cliquez sur **Réglages**, choisissez **Discret**, puis cliquez sur **Réduire**. Rechargez la page : Pio est toujours réduit. Cliquez sur **Couper**, puis rechargez : seul « Rappeler Pio » reste. Cliquez dessus pour le faire revenir.
 
+## Défi Niort Tech — Version terminal
+
+À la même adresse, un navigateur reçoit le site, et `curl` reçoit le musée en texte sur 80 colonnes, avec des couleurs.
+
+```bash
+curl -sL --max-time 10 https://URL_A_COMPLETER
+```
+
+| Commande | Écran |
+|---|---|
+| `curl -sL https://…/` | Accueil : le propos et la liste des commandes |
+| `curl -sL https://…/salles` | Le hall : les deux portes, la frise 2006 → 2046, les 5 salles |
+| `curl -sL https://…/p1` | Une salle et ses objets (`p1` à `p5`) |
+| `curl -sL https://…/p1/1` | La fiche d'un objet |
+| `curl -sL -d "coeur=1" https://…/p1/1` | **Interaction** : donner un coup de cœur à un objet |
+| `curl -sL https://…/coeurs` | Le classement des coups de cœur |
+| `curl -sL https://…/pio` | Pio en ASCII, qui grandit de salle en salle |
+| `curl -sL https://…/voyage` | Le voyage de 2006 à 2046 (animation de 6 secondes) |
+
+Ajoutez `?couleur=non` à l'adresse pour avoir le texte sans couleurs.
+
+**Le même contenu des deux côtés.**
+- **Données :** les écrans texte lisent les mêmes données que le site (`app/utils/visit.ts`, `app/utils/salons.ts`, `app/utils/pio.ts`).
+- **Coups de cœur :** ils sont partagés. Un coup de cœur donné avec `curl` apparaît sur la page **Coups de cœur** du site (`/coeurs`, lien dans le hall), et inversement.
+
+**Comment ça marche.**
+- **Le tri :** un middleware serveur (`server/middleware/terminal.ts`) regarde les en-têtes `Accept` et `User-Agent`. Si le client ne demande pas de HTML et n'est pas un navigateur, il répond en `text/plain; charset=utf-8`.
+- **Les écrans :** ils sont dans `server/terminal/`.
+- **Le stockage :** les coups de cœur sont gardés dans la mémoire du serveur (`server/utils/coeurs.ts`). Ils repartent à zéro quand le serveur redémarre.
+
 ## Lancer le projet en local
 
 Il faut Node.js 24 (voir `.nvmrc`).
