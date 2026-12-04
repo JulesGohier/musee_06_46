@@ -3,6 +3,25 @@
 
 type Spot = { x: number, y: number }
 
+/**
+ * Taille de Pio à l'écran dans chaque salon (en unités du décor).
+ * Il grandit avec les années : bébé en P1, puis plus grand à chaque salon,
+ * jusqu'à sa taille adulte en P4, qu'il garde en P5.
+ * Dans un même salon, sa taille ne change pas.
+ */
+export const PIO_HEIGHT = { p1: 40, p2: 52, p3: 64, p4: 76, p5: 76 } as const
+
+// Hauteur du dessin PioMascot quand on ne l'agrandit pas (scale = 1).
+const PIO_MASCOT_HEIGHT = 47.5
+
+/** Agrandissement à appliquer au dessin de Pio pour obtenir sa taille dans ce salon. */
+export function pioScale(room: keyof typeof PIO_HEIGHT, drawingHeight = PIO_MASCOT_HEIGHT) {
+  return PIO_HEIGHT[room] / drawingHeight
+}
+
+/** Vitesse de marche de Pio, en unités du décor par milliseconde. */
+export const PIO_SPEED = 0.21
+
 /** Demi-largeur (rx) et demi-profondeur (ry) d'un socle, vu du dessus. */
 export type PlinthSize = { rx: number, ry: number }
 

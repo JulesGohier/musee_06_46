@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { salonNavigation } from '~/utils/salons'
 import { p1Exhibits as exhibits, exhibitArt, type VisitState } from '~/utils/visit'
-import { spotInFrontOf, walkAroundPlinths, type PlinthSize } from '~/utils/pio'
+import { PIO_SPEED, pioScale, spotInFrontOf, walkAroundPlinths, type PlinthSize } from '~/utils/pio'
 
 const props = defineProps<{ tour?: VisitState }>()
 const emit = defineEmits<{ inspect: [index: number], select: [index: number] }>()
@@ -37,8 +37,9 @@ defineExpose({ markSeen })
 const facing = ref(1)
 const walking = ref(false)
 
-// Pio garde la même taille pendant toute la visite.
-const scale = 1
+// Taille de Pio dans ce salon : il grandit d'un salon à l'autre (voir utils/pio.ts).
+// 48.7 = hauteur du dessin de Pio de ce salon quand scale = 1.
+const scale = pioScale('p1', 48.7)
 const PLINTH: PlinthSize = { rx: 44, ry: 14 }
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
@@ -88,7 +89,7 @@ function moveTo(event: MouseEvent) {
 }
 
 function tick(now: number) {
-  const step = Math.min(now - previous, 40) * 0.21
+  const step = Math.min(now - previous, 40) * PIO_SPEED
   previous = now
   let dx = 0
   let dy = 0
