@@ -2,6 +2,7 @@
 import { salonNavigation, salons } from '~/utils/salons'
 import { p2Exhibits as exhibits, exhibitArt, type VisitState } from '~/utils/visit'
 import { PIO_SPEED, pioScale, spotInFrontOf, walkAroundPlinths, type PlinthSize } from '~/utils/pio'
+import { useMascot } from '~/composables/useMascot'
 
 const props = defineProps<{ tour?: VisitState }>()
 const emit = defineEmits<{ inspect: [index: number], select: [index: number], discovered: [index: number] }>()
@@ -143,6 +144,7 @@ function tick(now: number) {
     if (arrived || blocked) {
       // Bloqué en chemin vers une œuvre : Pio la rejoint directement, comme en P3.
       if (blocked && selected.value) place(target)
+      else if (blocked) mascot.bump()
       const onArrival = trip.onArrival
       destination.value = undefined
       trip = undefined
@@ -160,6 +162,7 @@ function tick(now: number) {
     if (length) {
       const step = elapsed * PIO_SPEED / length
       place(walkAroundPlinths(position.value, dx * step, dy * step, exhibits, PLINTH, floorPoint))
+      if (!walking.value) mascot.bump()
     } else {
       walking.value = false
     }
@@ -265,6 +268,12 @@ function keyUp(event: KeyboardEvent) {
   held.delete(event.key.toLowerCase())
   if (!held.size && !destination.value) clearMovement()
 }
+
+// Pio, la mascotte, suit la visite : objet proche, fiche ouverte, salle terminée.
+const mascot = useMascot()
+watch(nearby, item => mascot.near(item ? `${item.year} · ${item.title}` : undefined))
+watch(notice, item => mascot.reading(!!item))
+watch(() => seen.value.length, count => mascot.progress('p2', count, exhibits.length))
 
 onMounted(() => {
   window.addEventListener('keydown', keyDown)

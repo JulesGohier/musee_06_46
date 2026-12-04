@@ -1,78 +1,69 @@
+# Musée 06–46
 
+**Deux portes, quarante ans, un pingouin qui grandit : traversez 2006–2046 dans un musée qui se visite comme un jeu.**
 
+- Site en ligne : **URL_A_COMPLETER**
+- Dépôt : https://github.com/Sazz49/musee_06_46
 
-# Nuxt Minimal Starter
+Le Musée 06–46 est un musée virtuel. On entre en 2026, entre deux portes : le passé (2006–2026) et le futur (2026–2046). Cinq salles, 37 événements. On déplace Pio, un pingouin, au clavier ou à la souris. Quand il s'approche d'un objet, on ouvre sa fiche : une question, une histoire, et ce que l'événement a changé.
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+| Salle | Période | Thème |
+|---|---|---|
+| P1 | 2006–2014 | L’ère des ruptures |
+| P2 | 2014–2022 | Le monde en sept objets |
+| P3 | 2022–2030 | Aux portes du futur |
+| P4 | 2030–2038 | Le Bureau du Futur |
+| P5 | 2038–2046 | L’horizon interstellaire |
 
-## Setup
+## Défi CESI — Mascotte
 
-Make sure to install dependencies:
+### Le concept
+
+**Pio est un pingouin, guide du musée.** Il a deux rôles :
+
+1. **Le personnage qu'on déplace** dans chaque salle. Il grandit avec les années : bébé en P1, puis un peu plus grand à chaque salle, jusqu'à sa taille adulte en P4, qu'il garde en P5.
+2. **Le guide qui parle**, dans une bulle en bas à droite de l'écran. Il aide au bon moment, réagit quand quelque chose bloque et relance le visiteur qui ne fait plus rien.
+
+### Les situations à tester
+
+Ouvrez directement une salle, par exemple `/p1`. Pio s'affiche sur toutes les pages, sauf l'animation d'accueil.
+
+| # | Situation | Comment la déclencher | Ce que fait Pio |
+|---|---|---|---|
+| 1 | **Aide pendant la visite** | Entrer dans une salle | Il explique comment se déplacer et ouvrir une fiche. |
+| | | Approcher Pio d'un objet | « Appuie sur E pour lire la fiche… » |
+| | | Ouvrir une fiche | Il montre les boutons de la fiche. |
+| | | Voir tous les objets d'une salle | Il félicite et indique la salle suivante. |
+| 2 | **Erreur ou blocage** | Pousser Pio contre un socle ou un mur avec les flèches | « Aïe, je suis bloqué ! … contourne-le. » |
+| | | Appuyer sur **E** loin de tout objet | « Il n’y a rien à lire ici… » |
+| | | Ouvrir une salle qui n'existe pas : `/p6` | Page « Salle introuvable », et Pio propose de revenir aux portes. |
+| 3 | **Inactivité** | Ne rien toucher pendant **30 secondes** | Il relance le visiteur, avec un message adapté à la page. |
+
+### Régler ou couper Pio
+
+Les boutons sont dans la bulle de Pio. Si la bulle est fermée, cliquez sur Pio pour l'ouvrir.
+
+- **Réglages : choisir combien Pio intervient.**
+  - *Discret* : seulement les erreurs.
+  - *Normal* (par défaut) : conseils, erreurs et relance après 30 s.
+  - *Bavard* : en plus, un conseil à chaque objet.
+- **Réduire** : Pio devient une petite pastille. Un point orange signale un nouveau message. Cliquez sur la pastille pour rouvrir Pio.
+- **Couper** : Pio disparaît. Il ne reste qu'un bouton « Rappeler Pio » en bas à droite.
+- **Mémorisation** : le niveau choisi, l'état réduit et l'état coupé restent après un rechargement de la page. Ils sont gardés dans le navigateur (`localStorage`, clé `musee-06-46:pio`).
+
+### Scénario rapide pour le jury (environ 3 minutes)
+
+1. Ouvrez `/p1` : Pio explique comment jouer.
+2. Avec la flèche du haut, poussez Pio contre un socle : il dit qu'il est bloqué. Appuyez sur **E** loin d'un objet : il explique pourquoi rien ne s'ouvre.
+3. Ne touchez plus à rien pendant 30 secondes : Pio vous relance.
+4. Cliquez sur **Réglages**, choisissez **Discret**, puis cliquez sur **Réduire**. Rechargez la page : Pio est toujours réduit. Cliquez sur **Couper**, puis rechargez : seul « Rappeler Pio » reste. Cliquez dessus pour le faire revenir.
+
+## Lancer le projet en local
+
+Il faut Node.js 24 (voir `.nvmrc`).
 
 ```bash
-# npm
 npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+npm run dev      # http://localhost:3000
+npm run build    # version de production
 ```
-
-## Development Server
-
-Start the development server on `http://localhost:3000`:
-
-```bash
-# npm
-npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
-```
-
-## Production
-
-Build the application for production:
-
-```bash
-# npm
-npm run build
-
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
-```
-
-Locally preview production build:
-
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
