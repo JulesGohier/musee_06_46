@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { salonNavigation } from '~/utils/salons'
+
+const roomLinks = salonNavigation('p3')
+
 useHead({
   title: 'Salon 2022–2030 · le parck',
   link: [
@@ -383,10 +387,11 @@ onBeforeUnmount(() => {
         <h1><span>Salon 2022–2030</span><span class="separator"> · </span></h1>
         <div class="header-meta">
           <p>{{ seen.length }} / 7 prédictions explorées</p>
-          <nav class="room-links" aria-label="Navigation des salles">
-            <NuxtLink to="/p2" :prefetch="false">← P2</NuxtLink>
-            <NuxtLink to="/" :prefetch="false">Accueil</NuxtLink>
-            <NuxtLink to="/p4" :prefetch="false">P4 →</NuxtLink>
+          <nav class="room-links" aria-label="Navigation des salons">
+            <NuxtLink v-if="roomLinks.previous" :to="roomLinks.previous.path" :prefetch="false">← Salon précédent</NuxtLink>
+            <span v-else class="nav-placeholder" aria-hidden="true"></span>
+            <NuxtLink to="/experience" :prefetch="false">Retour aux portes</NuxtLink>
+            <NuxtLink v-if="roomLinks.next" :to="roomLinks.next.path" :prefetch="false">Salon suivant →</NuxtLink>
           </nav>
         </div>
       </header>

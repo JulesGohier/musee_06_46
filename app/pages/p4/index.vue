@@ -222,7 +222,8 @@ onBeforeUnmount(() => {
         <div class="header-meta">
           <p>{{ seen.length }} / 7 prédictions explorées</p>
           <nav class="room-links" aria-label="Navigation des salons">
-            <span class="nav-placeholder" aria-hidden="true"></span>
+            <NuxtLink v-if="roomLinks.previous" :to="roomLinks.previous.path" :prefetch="false">← Salon précédent</NuxtLink>
+            <span v-else class="nav-placeholder" aria-hidden="true"></span>
             <NuxtLink to="/experience" :prefetch="false">Retour aux portes</NuxtLink>
             <NuxtLink v-if="roomLinks.next" :to="roomLinks.next.path" :prefetch="false">Salon suivant →</NuxtLink>
           </nav>
