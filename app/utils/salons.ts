@@ -12,7 +12,7 @@ export const salons: Salon[] = [
   { id: 'p2', path: '/p2', period: '2014–2022', title: 'Le monde en sept objets', wing: 'past', available: true },
   { id: 'p3', path: '/p3', period: '2022–2030', title: 'Aux portes du futur', wing: 'future', available: true },
   { id: 'p4', path: '/p4', period: '2030–2038', title: 'Le Bureau du Futur', wing: 'future', available: true },
-  { id: 'p5', path: '/p5', period: '2038–2047', title: 'L’horizon interstellaire', wing: 'future', available: true },
+  { id: 'p5', path: '/p5', period: '2038–2046', title: 'L’horizon interstellaire', wing: 'future', available: true },
 ]
 
 export function salonNavigation(id: Salon['id']) {
